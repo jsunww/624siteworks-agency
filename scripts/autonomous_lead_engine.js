@@ -29,6 +29,11 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { scrapeProspectWebsite } = require('./prospect_web_scraper.cjs');
 const {
+  hasVerifiedLeadEmail,
+  getPrimaryVerifiedEmail,
+  rankCandidatesEmailFirst
+} = require('./lib/lead_prioritizer.cjs');
+const {
   ROTATING_NICHES,
   createSiteBuilder,
   sanitizeSlug,
@@ -472,14 +477,13 @@ async function runTheDiagnoser(targetNiche, countToPick = 5) {
     return [];
   }
 
-  // Prioritize unbuilt candidates matching today's scheduled niche trade
-  const nicheCandidates = candidates.filter(lead => {
-    const text = `${lead.businessName} ${lead.ratingReviews || ''} ${lead.aiPrompt || ''}`.toLowerCase();
-    return text.includes(targetNiche.trade.toLowerCase());
-  });
+  const emailReadyCount = candidates.filter(hasVerifiedLeadEmail).length;
+  const noEmailCount = candidates.length - emailReadyCount;
+  logSub(`Qualified unbuilt candidates: ${candidates.length} total (${emailReadyCount} email-ready [BUILD FIRST], ${noEmailCount} no email yet).`);
 
-  const pool = nicheCandidates.length >= countToPick ? nicheCandidates : candidates;
-  pool.sort((a, b) => (Number(b.badnessScore ?? 0)) - (Number(a.badnessScore ?? 0)));
+  // Email-First prioritization: ALWAYS build leads with a verified email address first,
+  // preferring today's scheduled trade niche within each tier, then worst badnessScore.
+  const pool = rankCandidatesEmailFirst(candidates, targetNiche);
 
   const chosenLeads = [];
   for (const candidate of pool) {
@@ -498,7 +502,10 @@ async function runTheDiagnoser(targetNiche, countToPick = 5) {
       });
       continue;
     }
-    logSub(`Verified "${candidate.businessName}": ${check.reason}`);
+    const emailTag = hasVerifiedLeadEmail(candidate)
+      ? `[EMAIL READY: ${getPrimaryVerifiedEmail(candidate)}]`
+      : '[NO EMAIL]';
+    logSub(`Verified "${candidate.businessName}" ${emailTag}: ${check.reason}`);
     chosenLeads.push(candidate);
   }
 
@@ -506,11 +513,13 @@ async function runTheDiagnoser(targetNiche, countToPick = 5) {
     return [];
   }
 
-  logSuccess(`Selected the top ${chosenLeads.length} qualified prospects for today's automated build:`);
+  logSuccess(`Selected the top ${chosenLeads.length} qualified prospects (Email-First priority) for today's automated build:`);
 
   for (let i = 0; i < chosenLeads.length; i++) {
     const lead = chosenLeads[i];
-    logSub(`#${i + 1}: ${lead.businessName} (Score: ${lead.badnessScore}/100) — Row ${lead.rowNumber}`);
+    const verifiedEmail = getPrimaryVerifiedEmail(lead);
+    const contactBadge = verifiedEmail ? `[EMAIL: ${verifiedEmail}]` : '[NO EMAIL]';
+    logSub(`#${i + 1}: ${lead.businessName} ${contactBadge} (Score: ${lead.badnessScore}/100) — Row ${lead.rowNumber}`);
   }
 
   const needsEnrichment = chosenLeads.filter(l => l.leadStatus === '1. Scraped');
