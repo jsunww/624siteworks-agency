@@ -312,7 +312,8 @@ async function runTheScout(targetNiche) {
   const res = await fetch(postUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query: targetNiche.query })
+    body: JSON.stringify({ query: targetNiche.query }),
+    signal: AbortSignal.timeout(210000)
   });
 
   if (!res.ok) {
@@ -335,6 +336,15 @@ async function runTheScout(targetNiche) {
 
 const QUALIFYING_DEFECT_REGEX = /NO WEBSITE|FACEBOOK-ONLY|NO REAL WEBSITE|DEAD GOOGLE BUSINESS SITE|BROKEN|EMPTY|PARKED|EXPIRED|UNDER CONSTRUCTION|NOT SECURE|HTTP-ONLY|FREE SUBDOMAIN|NOT MOBILE-FRIENDLY|ANCIENT HTML|SKELETON SITE|ABANDONED/i;
 
+const DIRECTORY_OR_SOCIAL_DOMAIN_RX = /(facebook\.com|fb\.com|m\.facebook\.com|instagram\.com|yelp\.com|bbb\.org|angi\.com|nextdoor\.com|yellowpages\.com|thumbtack\.com|houzz\.com|mechanicrank\.com|birdeye\.com|mapquest\.com|manta\.com|chamberofcommerce\.com|alignable\.com|porch\.com|homeadvisor\.com)/i;
+const CHAIN_OR_FRANCHISE_NAME_RX = /\b(walmart|target|menards|home depot|lowe'?s|ace hardware|true value|do it best|fleet farm|blain'?s farm|tractor supply|harbor freight|costco|sam'?s club|kwik trip|mcdonald'?s|subway|starbucks|walgreens|cvs|dollar general|dollar tree|family dollar|autozone|o'?reilly auto|advance auto|napa auto|jiffy lube|valvoline|midas|meineke|mavis|pep boys|maaco|car-x|discount tire|firestone|goodyear|safelite|u-haul|fedex|ups store|usps|roto-rooter|mr\.?\s*rooter|mr\.?\s*handyman|mr\.?\s*electric|servicemaster|servpro|stanley steemer|terminix|orkin|trugreen|culligan|leafguard|leaf filter|bath fitter|renewal by andersen|window world|public storage|extra space storage|great clips|sport clips|supercuts|petsmart|petco)\b/i;
+
+function isChainOrFranchiseLead(lead) {
+  const name = String(lead?.businessName || '');
+  const site = String(lead?.domainStatus || '');
+  return CHAIN_OR_FRANCHISE_NAME_RX.test(name) || /(acehardware\.com|truevalue\.com|homedepot\.com|lowes\.com|menards\.com|walmart\.com|autozone\.com|oreillyauto\.com|tractorsupply\.com|harborfreight\.com)/i.test(site);
+}
+
 function isLeadQualifiedProspect(lead) {
   const score = Number(lead.badnessScore ?? 0);
   if (score < 70) return false;
@@ -345,7 +355,7 @@ function isLeadQualifiedProspect(lead) {
 
   if (issues.includes('[USABLE SITE - SKIP]')) return false;
   if (!domain || domainLower.includes('no website')) return true;
-  if (/(facebook\.com|fb\.com|m\.facebook\.com|instagram\.com|yelp\.com|bbb\.org|angi\.com|nextdoor\.com|yellowpages\.com|thumbtack\.com|houzz\.com)/i.test(domainLower)) return true;
+  if (DIRECTORY_OR_SOCIAL_DOMAIN_RX.test(domainLower)) return true;
   if (/(business\.site|wixsite\.com|weebly\.com|godaddysites\.com|wordpress\.com|blogspot\.com|sites\.google\.com|square\.site|jimdofree\.com|webnode\.page|ueniweb\.com|mystrikingly\.com|carrd\.co)/i.test(domainLower)) return true;
   if (domainLower.startsWith('http://')) return true;
 
@@ -358,7 +368,7 @@ async function verifyLeadDoesNotHaveUsableSite(lead) {
 
   // Immediate pass for No Website, Social/Directory-only, or Free Subdomains
   if (!domain || domainLower.includes('no website')) return { qualified: true, reason: 'No website listed' };
-  if (/(facebook\.com|fb\.com|m\.facebook\.com|instagram\.com|yelp\.com|bbb\.org|angi\.com|nextdoor\.com|yellowpages\.com|thumbtack\.com|houzz\.com)/i.test(domainLower)) {
+  if (DIRECTORY_OR_SOCIAL_DOMAIN_RX.test(domainLower)) {
     return { qualified: true, reason: 'Social/Directory-only link' };
   }
   if (/(business\.site|wixsite\.com|weebly\.com|godaddysites\.com|wordpress\.com|blogspot\.com|sites\.google\.com|square\.site|jimdofree\.com|webnode\.page|ueniweb\.com|mystrikingly\.com|carrd\.co)/i.test(domainLower)) {
@@ -492,6 +502,19 @@ async function runTheDiagnoser(targetNiche, countToPick = 5) {
   const chosenLeads = [];
   for (const candidate of pool) {
     if (chosenLeads.length >= countToPick) break;
+    if (isChainOrFranchiseLead(candidate)) {
+      logWarn(`Skipping "${candidate.businessName}": National chain/franchise excluded from spec site builds.`);
+      await fetch(`${CONFIG.APPS_SCRIPT_URL}?action=updateLead`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'updateLead',
+          rowNumber: candidate.rowNumber,
+          status: 'Skip / Disqualified'
+        })
+      });
+      continue;
+    }
     const check = await verifyLeadDoesNotHaveUsableSite(candidate);
     if (!check.qualified) {
       logWarn(`Skipping "${candidate.businessName}" (${candidate.domainStatus}): ${check.reason}`);
@@ -1094,7 +1117,8 @@ async function runAutonomousLeadEngine() {
   let targetNiche = schedulePool[nextIndex];
   let chosenLeads = [];
 
-  for (let attempt = 0; attempt < schedulePool.length; attempt++) {
+  const maxSweeps = Math.min(3, schedulePool.length);
+  for (let attempt = 0; attempt < maxSweeps; attempt++) {
     targetNiche = schedulePool[nextIndex];
     console.log(`\n📅 Scheduled City Sweep [${nextIndex + 1}/${schedulePool.length}]: \x1b[33m${targetNiche.trade}\x1b[0m in \x1b[32m${targetNiche.city}\x1b[0m`);
     console.log(`🔎 Maps Query: "${targetNiche.query}"`);
@@ -1102,8 +1126,12 @@ async function runAutonomousLeadEngine() {
       console.log('⚡ Running in DRY-RUN mode (no deployments or drafts).');
     }
 
-    // Agent 1: The Scout
-    await runTheScout(targetNiche);
+    // Agent 1: The Scout (gracefully tolerate slow Apps Script timeouts so already-queued leads still get built)
+    try {
+      await runTheScout(targetNiche);
+    } catch (scoutErr) {
+      logWarn(`Scout sweep timed out or failed for "${targetNiche.query}": ${scoutErr.message}. Proceeding with pipeline check...`);
+    }
 
     // Agent 2: The Diagnoser & Ranker (Email-First across ALL local industries)
     chosenLeads = await runTheDiagnoser(targetNiche, countToBuild);
@@ -1112,7 +1140,7 @@ async function runAutonomousLeadEngine() {
       break;
     }
 
-    if (attempt + 1 < schedulePool.length) {
+    if (attempt + 1 < maxSweeps) {
       logWarn(`Only ${chosenLeads.length}/${countToBuild} qualified prospects found for "${targetNiche.query}". Advancing to next city sweep...`);
       nextIndex = (nextIndex + 1) % schedulePool.length;
     }

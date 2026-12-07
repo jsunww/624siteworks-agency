@@ -70,7 +70,6 @@ const COL = {
 const TOTAL_COLS = 22;
 
 const STATUS = {
-  PENDING_REVIEW: '0. Pending Review',
   SCRAPED: '1. Scraped',
   APPROVE_RESEARCH: 'Approve Research',
   PROMPT_READY: '2. Prompt Ready',
@@ -3629,7 +3628,7 @@ function upsertCustomLeadRow_(sheet, fields) {
   row[COL.DOMAIN_STATUS - 1] = fields.domainStatus || 'No Website Listed';
   row[COL.EMAIL - 1] = fields.email || 'No email found';
   row[COL.HOURS - 1] = fields.hours || '';
-  row[COL.LEAD_STATUS - 1] = STATUS.PENDING_REVIEW;
+  row[COL.LEAD_STATUS - 1] = STATUS.SCRAPED;
   row[COL.RATING_REVIEWS - 1] = fields.ratingReviews || '';
   row[COL.NOTES - 1] = noteTag;
   row[COL.SITE_ISSUES - 1] = fields.siteIssues || '';
@@ -3648,7 +3647,7 @@ function upsertCustomLeadRow_(sheet, fields) {
   return {
     rowNumber: newRowNum,
     existingUpdated: false,
-    leadStatus: STATUS.PENDING_REVIEW,
+    leadStatus: STATUS.SCRAPED,
     previewUrl: ''
   };
 }
@@ -4231,10 +4230,10 @@ function isChainOrNonTargetBusiness_(bizName, placeType, siteUrl) {
   const nonTargetCategoryRx = /\b(atm|bank|credit union|post office|government office|city hall|courthouse|police|fire station|public library|school|elementary school|high school|university|college|church|synagogue|mosque|hospital|emergency room|pharmacy|gas station|convenience store|supermarket|grocery store|department store|shopping mall|fast food|parking lot|park|cemetery|airport|transit station|bus stop|motel|hotel chain)\b/i;
   if (nonTargetCategoryRx.test(pType)) return true;
 
-  const chainNameRx = /\b(walmart|target|menards|home depot|lowe'?s|fleet farm|costco|sam'?s club|aldi|pick 'n save|meijer|festival foods|kwik trip|shell|bp gas|exxon|mobil|speedway|casey'?s|mcdonald'?s|burger king|wendy'?s|taco bell|subway|starbucks|dunkin|culver'?s|domino'?s|pizza hut|panera|chipotle|kfc|arby'?s|dairy queen|walgreens|cvs|dollar general|dollar tree|family dollar|autozone|o'?reilly auto|advance auto|napa auto|jiffy lube|valvoline|midas|firestone|goodyear|safelite|u-haul|fedex|ups store|usps|chase bank|wells fargo|us bank|bank of america|associated bank|bmo harris|h&r block|jackson hewitt|state farm|american family|allstate|geico|roto-rooter|mr\.?\s*rooter|mr\.?\s*handyman|mr\.?\s*electric|servicemaster|servpro|stanley steemer|terminix|orkin|trugreen|culligan|leafguard|leaf filter|bath fitter|renewal by andersen|window world|tuff shed|public storage|extra space storage|cube smart|planet fitness|anytime fitness|great clips|sport clips|supercuts|petsmart|petco)\b/i;
+  const chainNameRx = /\b(walmart|target|menards|home depot|lowe'?s|ace hardware|true value|do it best|fleet farm|blain'?s farm|tractor supply|harbor freight|costco|sam'?s club|aldi|pick 'n save|meijer|festival foods|kwik trip|shell|bp gas|exxon|mobil|speedway|casey'?s|mcdonald'?s|burger king|wendy'?s|taco bell|subway|starbucks|dunkin|culver'?s|domino'?s|pizza hut|panera|chipotle|kfc|arby'?s|dairy queen|walgreens|cvs|dollar general|dollar tree|family dollar|autozone|o'?reilly auto|advance auto|napa auto|jiffy lube|valvoline|midas|meineke|mavis|pep boys|maaco|car-x|discount tire|les schwab|firestone|goodyear|safelite|u-haul|enterprise rent|budget rent|hertz|fedex|ups store|usps|chase bank|wells fargo|us bank|bank of america|associated bank|bmo harris|h&r block|jackson hewitt|state farm|american family|allstate|geico|roto-rooter|mr\.?\s*rooter|mr\.?\s*handyman|mr\.?\s*electric|servicemaster|servpro|stanley steemer|terminix|orkin|trugreen|culligan|leafguard|leaf filter|bath fitter|renewal by andersen|window world|tuff shed|public storage|extra space storage|cube smart|planet fitness|anytime fitness|great clips|sport clips|supercuts|petsmart|petco)\b/i;
   if (chainNameRx.test(name)) return true;
 
-  const chainDomainRx = /(walmart\.com|target\.com|menards\.com|homedepot\.com|lowes\.com|kwiktrip\.com|mcdonalds\.com|subway\.com|starbucks\.com|walgreens\.com|cvs\.com|autozone\.com|oreillyauto\.com|rotorooter\.com|servpro\.com|servicemaster\.com|culligan\.com|trugreen\.com|orkin\.com|terminix\.com|uhaul\.com|fedex\.com|ups\.com|usps\.com|\.gov(?:\/|$)|\.edu(?:\/|$))/i;
+  const chainDomainRx = /(walmart\.com|target\.com|menards\.com|homedepot\.com|lowes\.com|acehardware\.com|truevalue\.com|tractorsupply\.com|harborfreight\.com|kwiktrip\.com|mcdonalds\.com|subway\.com|starbucks\.com|walgreens\.com|cvs\.com|autozone\.com|oreillyauto\.com|rotorooter\.com|servpro\.com|servicemaster\.com|culligan\.com|trugreen\.com|orkin\.com|terminix\.com|uhaul\.com|fedex\.com|ups\.com|usps\.com|\.gov(?:\/|$)|\.edu(?:\/|$))/i;
   if (site && chainDomainRx.test(site)) return true;
 
   return false;
