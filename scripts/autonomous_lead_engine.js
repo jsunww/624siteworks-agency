@@ -470,7 +470,9 @@ async function runTheDiagnoser(targetNiche, countToPick = 5) {
       lead.leadStatus.toLowerCase().includes('dismiss') ||
       lead.leadStatus.toLowerCase().includes('skip') ||
       lead.leadStatus.toLowerCase().includes('disqualif') ||
-      lead.leadStatus.toLowerCase().includes('draft created')
+      lead.leadStatus.toLowerCase().includes('draft created') ||
+      lead.leadStatus.toLowerCase().includes('pending review') ||
+      lead.leadStatus.toLowerCase().includes('awaiting decision')
     );
     return !hasPreview && !isDismissed && isLeadQualifiedProspect(lead);
   });

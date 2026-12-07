@@ -70,6 +70,7 @@ const COL = {
 const TOTAL_COLS = 22;
 
 const STATUS = {
+  PENDING_REVIEW: '0. Pending Review',
   SCRAPED: '1. Scraped',
   APPROVE_RESEARCH: 'Approve Research',
   PROMPT_READY: '2. Prompt Ready',
@@ -3628,7 +3629,7 @@ function upsertCustomLeadRow_(sheet, fields) {
   row[COL.DOMAIN_STATUS - 1] = fields.domainStatus || 'No Website Listed';
   row[COL.EMAIL - 1] = fields.email || 'No email found';
   row[COL.HOURS - 1] = fields.hours || '';
-  row[COL.LEAD_STATUS - 1] = STATUS.SCRAPED;
+  row[COL.LEAD_STATUS - 1] = STATUS.PENDING_REVIEW;
   row[COL.RATING_REVIEWS - 1] = fields.ratingReviews || '';
   row[COL.NOTES - 1] = noteTag;
   row[COL.SITE_ISSUES - 1] = fields.siteIssues || '';
@@ -3647,7 +3648,7 @@ function upsertCustomLeadRow_(sheet, fields) {
   return {
     rowNumber: newRowNum,
     existingUpdated: false,
-    leadStatus: STATUS.SCRAPED,
+    leadStatus: STATUS.PENDING_REVIEW,
     previewUrl: ''
   };
 }
@@ -3673,11 +3674,16 @@ function researchCustomProspectCore(params) {
   let rawName = String(params.businessName || '').trim();
   let rawLocation = String(params.location || '').trim();
   let rawUrl = String(params.url || '').trim();
-  let providedEmail = '';
+  let providedEmail = String(params.email || '').trim().toLowerCase();
+  let providedPhone = String(params.phone || '').trim();
 
   const bareEmailRe = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,12}$/i;
+  if (providedEmail && !bareEmailRe.test(providedEmail)) {
+    if (!providedPhone && /\d{3}.*\d{4}/.test(providedEmail)) providedPhone = providedEmail;
+    providedEmail = '';
+  }
   if (bareEmailRe.test(rawUrl)) {
-    providedEmail = rawUrl.toLowerCase();
+    if (!providedEmail) providedEmail = rawUrl.toLowerCase();
     rawUrl = '';
   }
   if (bareEmailRe.test(rawName)) {
@@ -3958,10 +3964,10 @@ function researchCustomProspectCore(params) {
     else if (audit.badnessScore >= 45) audit.tierLabel = 'STRONG OPPORTUNITY';
   }
 
-  const phone = (matchedPlace && matchedPlace.phoneNumber) || siteMetrics.extractedPhone || '';
-  const email = (isValidBusinessEmail_(audit.email || '') ? audit.email : '')
+  const phone = (matchedPlace && matchedPlace.phoneNumber) || siteMetrics.extractedPhone || providedPhone || '';
+  const email = (isValidBusinessEmail_(providedEmail) ? providedEmail : '')
+    || (isValidBusinessEmail_(audit.email || '') ? audit.email : '')
     || (isValidBusinessEmail_(researchData.discoveredEmail || '') ? researchData.discoveredEmail : '')
-    || (isValidBusinessEmail_(providedEmail) ? providedEmail : '')
     || 'No email found';
   const domainStatus = audit.verifiedUrl || effectiveUrl || effectiveFbUrl || 'No Website Listed';
   const ratingBadge = (ratingNum !== null
