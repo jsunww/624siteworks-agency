@@ -1,0 +1,41 @@
+{
+  "industryName": "Water Treatment & Filtration",
+  "industrySlug": "water-treatment-and-filtration",
+  "slots": {
+    "hero": {
+      "file": "hero.jpg",
+      "query": "professional residential water softener installation in a clean modern basement",
+      "sourceUrl": "https://i.redd.it/o698p9812lpe1.jpg",
+      "visionSubject": "water treatment filtration system setup",
+      "cachedAt": "2026-12-07T13:51:43.781Z"
+    },
+    "about": {
+      "file": "about.jpg",
+      "query": "technician servicing a multi-stage water filtration and softening system",
+      "sourceUrl": "https://simplewaterservice.com/images/commercial/maintenance-technician-service.jpg",
+      "visionSubject": "technician inspecting water filtration system",
+      "cachedAt": "2026-12-07T13:51:49.104Z"
+    },
+    "service-1": {
+      "file": "service-1.jpg",
+      "query": "new digital water softener tank system installed in a residential utility room",
+      "sourceUrl": "https://crystalquest.com/cdn/shop/collections/softener_system.webp?v=1792016830",
+      "visionSubject": "water softener installation in utility room",
+      "cachedAt": "2026-12-07T13:51:56.295Z"
+    },
+    "service-2": {
+      "file": "service-2.jpg",
+      "query": "whole house residential water filter tanks installed in home basement utility room no text",
+      "sourceUrl": "https://www.thewell.guide/whole-house-water-filter-cost.jpg",
+      "visionSubject": "whole house water filtration system basement",
+      "cachedAt": "2026-12-07T13:53:28.936Z"
+    },
+    "service-3": {
+      "file": "service-3.jpg",
+      "query": "pouring clear drinking water from modern kitchen sink reverse osmosis faucet editorial photo",
+      "sourceUrl": "https://crystalquest.com/cdn/shop/articles/in-home-water-test-demonstrations-lab-sample-bottle-kitchen-counter.webp?v=1789511876&width=1200",
+      "visionSubject": "bottle of water on kitchen counter",
+      "cachedAt": "2026-12-07T13:53:35.283Z"
+    }
+  }
+}

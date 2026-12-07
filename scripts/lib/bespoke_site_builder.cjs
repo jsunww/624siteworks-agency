@@ -37,6 +37,23 @@ const ROTATING_NICHES = [
   { trade: 'Foundation Repair', city: 'Oshkosh, WI', query: 'Foundation repair contractor, Oshkosh, WI' }
 ];
 
+// Niche-agnostic city-based sweeps: discover ANY qualifying independent local business
+// regardless of industry, then classify each business individually by its real Google Maps category & content.
+const ROTATING_CITY_SWEEPS = [
+  { mode: 'city_sweep', trade: 'Any Local Business', city: 'Appleton, WI', query: 'local service businesses, Appleton, WI' },
+  { mode: 'city_sweep', trade: 'Any Local Business', city: 'Neenah, WI', query: 'home service & repair businesses, Neenah, WI' },
+  { mode: 'city_sweep', trade: 'Any Local Business', city: 'Oshkosh, WI', query: 'local contractors & service companies, Oshkosh, WI' },
+  { mode: 'city_sweep', trade: 'Any Local Business', city: 'Green Bay, WI', query: 'local service & repair businesses, Green Bay, WI' },
+  { mode: 'city_sweep', trade: 'Any Local Business', city: 'Menasha, WI', query: 'local home service businesses, Menasha, WI' },
+  { mode: 'city_sweep', trade: 'Any Local Business', city: 'Kaukauna, WI', query: 'local service contractors & small businesses, Kaukauna, WI' },
+  { mode: 'city_sweep', trade: 'Any Local Business', city: 'De Pere, WI', query: 'local service & trade businesses, De Pere, WI' },
+  { mode: 'city_sweep', trade: 'Any Local Business', city: 'Kimberly, WI', query: 'local service businesses, Kimberly, WI' },
+  { mode: 'city_sweep', trade: 'Any Local Business', city: 'Fond du Lac, WI', query: 'local home service & repair companies, Fond du Lac, WI' },
+  { mode: 'city_sweep', trade: 'Any Local Business', city: 'Greenville, WI', query: 'local contractors & service businesses, Greenville, WI' },
+  { mode: 'city_sweep', trade: 'Any Local Business', city: 'Little Chute, WI', query: 'local service & repair businesses, Little Chute, WI' },
+  { mode: 'city_sweep', trade: 'Any Local Business', city: 'Howard, WI', query: 'local service companies, Howard, WI' }
+];
+
 function buildTradePhotographyTaxonomy(stockRootDir) {
   const stock = (...segments) => path.join(stockRootDir, ...segments);
   return {
@@ -328,21 +345,39 @@ function buildTradePhotographyTaxonomy(stockRootDir) {
   };
 }
 
+// Detects specialized industries that MUST NEVER be forced into one of the 12 built-in contractor pools
+// (e.g. Water Treatment must NEVER be treated as Plumbing; Siding must NEVER be treated as Roofing).
+function isDistinctNonBuiltinIndustry(text) {
+  const t = String(text || '').toLowerCase();
+  if (!t.trim()) return false;
+  if (/(water\s*(?:treat|soft|purif|filter|filtrat|condition|quality|test|system)|reverse\s*osmosis|iron\s*filter|well\s*(?:drill|pump)|bottled\s*water)/.test(t)) return true;
+  if (/(septic|holding\s*tank|cesspool|portable\s*toilet|porta\s*potty)/.test(t)) return true;
+  if (/(siding|seamless\s*gutter|gutter\s*(?:clean|guard|install)|window\s*(?:replace|install|clean)|glass\s*repair)/.test(t) && !/\broof/.test(t)) return true;
+  if (/(paint(?:er|ing)|drywall|plaster|stucco|wallpaper)/.test(t)) return true;
+  if (/(flooring|carpet|hardwood|tile\s*install|epoxy\s*floor|cabinet|countertop|kitchen\s*remodel|bath\s*remodel|general\s*contract|home\s*remodel|carpenter|carpentry|handyman)/.test(t) && !/concrete|flatwork/.test(t)) return true;
+  if (/(auto\s*(?:repair|body|detail|glass|service)|mechanic|tire\s*shop|transmission|muffler|brake|towing|collision|car\s*wash|small\s*engine|marine\s*repair|boat\s*repair)/.test(t)) return true;
+  if (/(pest\s*control|exterminat|wildlife\s*removal|janitorial|house\s*clean|maid\s*service|pressure\s*wash|power\s*wash|chimney\s*sweep|garage\s*door|overhead\s*door|locksmith|moving\s*company|junk\s*removal|dumpster|appliance\s*repair|pool\s*service|hot\s*tub|solar|insulation|spray\s*foam)/.test(t)) return true;
+  if (/(salon|barber|spa|massage|chiropract|dental|dentist|veterinar|pet\s*groom|kennel|bakery|restaurant|cafe|coffee|catering|florist|brewery|butcher|accounting|tax\s*prep|law\s*firm|attorney|insurance|real\s*estate|photography|fitness|gym)/.test(t)) return true;
+  return false;
+}
+
 function normalizeTradeCategory(tradeStr, bizName = '') {
   const t = `${tradeStr || ''} ${bizName || ''}`.toLowerCase();
+  if (!t.trim()) return null;
+  if (isDistinctNonBuiltinIndustry(t)) return null;
   if (t.includes('mechanical') || t.includes('piping') || t.includes('welding') || t.includes('welder') || t.includes('fabricat') || t.includes('boiler') || t.includes('waterjet') || t.includes('chiller') || t.includes('process pipe') || t.includes('industrial pipe')) return 'Mechanical Contractor';
   if (t.includes('foundation') || t.includes('waterproof') || t.includes('basement') || t.includes('crawlspace')) return 'Foundation Repair';
   if (t.includes('excavat') || t.includes('demolit') || t.includes('earthmov') || t.includes('grading') || t.includes('trench')) return 'Excavating';
-  if (t.includes('fence')) return 'Fencing';
-  if (t.includes('roof')) return 'Roofing';
+  if (t.includes('fence') || t.includes('fencing')) return 'Fencing';
+  if (/\broof/.test(t)) return 'Roofing';
   if (t.includes('concrete') || t.includes('flatwork') || t.includes('masonry')) return 'Concrete';
   if (t.includes('asphalt') || t.includes('paving') || t.includes('blacktop')) return 'Asphalt Paving';
-  if (t.includes('plumb')) return 'Plumbing';
-  if (t.includes('hvac') || t.includes('heat') || t.includes('cooling') || t.includes('air cond')) return 'HVAC';
-  if (t.includes('tree') || t.includes('arborist')) return 'Tree Service';
+  if (/\bplumb/.test(t) || /\bdrain\s*clean/.test(t) || /\bsewer\s*(?:repair|line|clean)/.test(t)) return 'Plumbing';
+  if (t.includes('hvac') || t.includes('heating') || t.includes('air cond') || t.includes('furnace')) return 'HVAC';
+  if (t.includes('tree') || t.includes('arborist') || t.includes('stump')) return 'Tree Service';
   if (t.includes('landscap') || t.includes('lawn')) return 'Landscaping';
   if (t.includes('electr')) return 'Electricians';
-  return 'Concrete';
+  return null;
 }
 
 function getSlugSeed(str) {
@@ -504,17 +539,18 @@ function hasGenericPlaceholderVibe(vibe) {
 
 function getTradeKey(trade, bizName = '') {
   const t = `${trade || ''} ${bizName || ''}`.toLowerCase();
+  if (isDistinctNonBuiltinIndustry(t)) return 'generic';
   if (/tree|arbor|stump|forestry|logging|canopy/.test(t)) return 'tree';
   if (/landscap|lawn|turf|hardscap|mulch/.test(t)) return 'landscaping';
   if (/mechanical|piping|welding|welder|fabricat|boiler|waterjet|chiller/.test(t)) return 'mechanical';
-  if (/hvac|heat|cool|air cond|furnace|geothermal/.test(t)) return 'hvac';
-  if (/fenc|post hole|deck/.test(t)) return 'fencing';
+  if (/hvac|heating|air cond|furnace|geothermal/.test(t)) return 'hvac';
+  if (/fenc|post hole|\bdeck/.test(t)) return 'fencing';
   if (/foundation|waterproof|basement|crawlspace/.test(t)) return 'foundation';
   if (/\broof/.test(t)) return 'roofing';
   if (/excavat|demolit|earthmov|grading|trench|land clear/.test(t)) return 'excavating';
   if (/concrete|flatwork|masonry|stamped/.test(t)) return 'concrete';
   if (/asphalt|paving|blacktop|sealcoat/.test(t)) return 'asphalt';
-  if (/plumb|drain|sewer|water heater/.test(t)) return 'plumbing';
+  if (/\bplumb|drain\s*clean|sewer\s*(?:repair|clean|line)|water heater/.test(t)) return 'plumbing';
   if (/electric|wiring|panel|generator/.test(t)) return 'electrical';
   return 'generic';
 }
@@ -1616,9 +1652,21 @@ function createSiteBuilder(options = {}) {
 
   const TRADE_PHOTOGRAPHY_TAXONOMY = buildTradePhotographyTaxonomy(stockRootDir);
 
-  function resolveContextualPhoto(tradeKey, contextText, role, offset = 0) {
+  function resolveContextualPhoto(tradeKey, contextText, role, offset = 0, dynamicStockPool = null) {
+    // If a Vision-verified dynamic industry stock pool was resolved for a non-builtin industry,
+    // ALWAYS use it so we NEVER cross-pollinate trades (e.g. never Concrete/Plumbing for Water Treatment).
+    if (dynamicStockPool && typeof dynamicStockPool === 'object') {
+      if (role === 'hero' && dynamicStockPool.hero) return dynamicStockPool.hero;
+      if (role === 'about' && dynamicStockPool.about) return dynamicStockPool.about;
+      const dynServices = Array.isArray(dynamicStockPool.services) ? dynamicStockPool.services.filter(Boolean) : [];
+      if (dynServices.length > 0) {
+        return dynServices[Math.abs(offset) % dynServices.length];
+      }
+      if (dynamicStockPool.hero) return dynamicStockPool.hero;
+    }
+
     const normTrade = normalizeTradeCategory(tradeKey);
-    const tradePool = TRADE_PHOTOGRAPHY_TAXONOMY[normTrade] || TRADE_PHOTOGRAPHY_TAXONOMY['Concrete'];
+    const tradePool = (normTrade && TRADE_PHOTOGRAPHY_TAXONOMY[normTrade]) || TRADE_PHOTOGRAPHY_TAXONOMY['Concrete'];
 
     if (role === 'hero' && tradePool.hero?.length) {
       return tradePool.hero[offset % tradePool.hero.length];
@@ -1826,6 +1874,348 @@ function createSiteBuilder(options = {}) {
       }
       throw err;
     }
+  }
+
+  /**
+   * Per-Business AI Classifier: Determines the business's TRUE industry, core services,
+   * comparison table factors, estimator labels, and clean editorial photo search queries
+   * from its Google Maps primary category, name, website text, and search snippets.
+   * NEVER forces a business into an unrelated scheduled niche (e.g. Water Treatment != Plumbing).
+   */
+  async function classifyBusinessIndustry(lead, researchData = {}) {
+    const bizName = String(lead?.businessName || '').trim();
+    const rawMapsCategory = lead?.ratingReviews && String(lead.ratingReviews).includes(' - ')
+      ? String(lead.ratingReviews).split(' - ').slice(1).join(' - ').trim()
+      : (lead?.businessType || '');
+    const cleanedMapsCategory = /^(?:local\s+service\s+business|contractor|home\s+services?)$/i.test(rawMapsCategory)
+      ? ''
+      : rawMapsCategory;
+
+    const builtinTradeNames = [
+      'Concrete', 'Roofing', 'Fencing', 'HVAC', 'Plumbing', 'Tree Service',
+      'Landscaping', 'Electricians', 'Asphalt Paving', 'Foundation Repair',
+      'Excavating', 'Mechanical Contractor'
+    ];
+
+    const fallbackIndustryName = cleanedMapsCategory
+      || normalizeTradeCategory(rawMapsCategory, bizName)
+      || 'Local Service Business';
+    const fallbackMatchedBuiltin = normalizeTradeCategory(cleanedMapsCategory, bizName);
+    const fallbackSlug = sanitizeSlug(fallbackMatchedBuiltin || fallbackIndustryName || 'local-business');
+
+    const prompt = `You are a strict local business industry classifier.
+Inspect the evidence below and determine the EXACT, TRUE industry of this business.
+
+BUSINESS EVIDENCE:
+- Business Name: ${bizName}
+- Google Maps Primary Category: ${cleanedMapsCategory || 'Unknown'}
+- Website / Domain: ${lead?.domainStatus || 'None'}
+- Real Detected Website Services: ${(researchData?.realServices || []).map(s => s.name).join(', ') || 'None'}
+- Website & Web Snippets: ${(researchData?.snippets || []).slice(0, 6).join(' | ') || 'None'}
+- Existing Notes / Issues: ${String(lead?.siteIssues || '').slice(0, 300)}
+
+STRICT CLASSIFICATION RULES:
+1. NEVER misclassify adjacent businesses into the wrong trade!
+   - Water softening / water treatment / water filtration / reverse osmosis / well drilling -> "Water Treatment & Filtration" (matchedBuiltInTrade MUST be null, NEVER "Plumbing"!).
+   - Septic pumping / septic systems -> "Septic Services" (matchedBuiltInTrade MUST be null, NEVER "Plumbing"!).
+   - Siding / gutters / windows / doors (without roofing) -> "Siding & Exterior Services" (matchedBuiltInTrade MUST be null, NEVER "Roofing"!).
+   - Painting / drywall / flooring / remodeling / cabinetry / handyman / auto repair / detailing / pest control / cleaning / garage doors / salons / bakeries -> use their EXACT true industry and set matchedBuiltInTrade to null!
+2. Set "matchedBuiltInTrade" ONLY if the business unmistakably belongs to one of these exact 12 trades:
+   ${JSON.stringify(builtinTradeNames)}
+   Otherwise set "matchedBuiltInTrade": null.
+3. Provide 3 specific core services that this exact business actually offers, each with a clean, concrete editorial photo search query (describing what the photo should visually show — NO logos, NO text, NO people holding signs).
+4. Provide 4 authentic comparisonFactors rows comparing this business against typical low-bid/big-box competitors in THIS exact industry.
+5. Provide estimatorHeading, estimatorSubtitle, estimatorScopeLabel, estimatorDefaultTypes (4 items), and estimatorScopeOptions (4 {value, label} objects) tailored strictly to THIS industry.
+
+Return ONLY valid JSON:
+{
+  "industryName": "Exact Industry Name (e.g. Water Treatment & Filtration)",
+  "industrySlug": "kebab-case-slug (e.g. water-treatment)",
+  "matchedBuiltInTrade": null or one of the 12 exact strings above,
+  "heroPhotoQuery": "clean wide editorial photograph query depicting this exact industry",
+  "aboutPhotoQuery": "clean editorial photograph query showing local craftsmanship/equipment for this industry",
+  "services": [
+    { "name": "Service 1", "desc": "2 concise local-focused sentences.", "badge": "Most Popular", "photoQuery": "clean landscape photograph query showing Service 1" },
+    { "name": "Service 2", "desc": "2 concise local-focused sentences.", "badge": "Residential & Commercial", "photoQuery": "clean landscape photograph query showing Service 2" },
+    { "name": "Service 3", "desc": "2 concise local-focused sentences.", "badge": "Free Estimates", "photoQuery": "clean landscape photograph query showing Service 3" }
+  ],
+  "comparisonHeading": "Why Locals Choose ${bizName} Over Typical Competitors",
+  "comparisonFactorCol": "Quality & Service Factor",
+  "comparisonThemCol": "Typical Competitors",
+  "comparisonFactors": [
+    { "factor": "Factor 1", "us": "Our higher standard", "them": "Typical shortcut" },
+    { "factor": "Factor 2", "us": "Our higher standard", "them": "Typical shortcut" },
+    { "factor": "Factor 3", "us": "Our higher standard", "them": "Typical shortcut" },
+    { "factor": "Factor 4", "us": "Our higher standard", "them": "Typical shortcut" }
+  ],
+  "estimatorHeading": "Quick Quote & Service Estimator",
+  "estimatorSubtitle": "Tell us about your needs for a fast, honest estimate.",
+  "estimatorScopeLabel": "Project / Service Scope",
+  "estimatorDefaultTypes": ["Option 1", "Option 2", "Option 3", "Option 4"],
+  "estimatorScopeOptions": [
+    { "value": "Opt1", "label": "Label 1" },
+    { "value": "Opt2", "label": "Label 2" },
+    { "value": "Opt3", "label": "Label 3" },
+    { "value": "Opt4", "label": "Label 4" }
+  ]
+}`;
+
+    try {
+      const raw = await callGemini(prompt);
+      const cleaned = raw.replace(/```(?:json)?/gi, '').replace(/```/g, '').trim();
+      const parsed = JSON.parse(cleaned);
+
+      let matchedBuiltIn = (typeof parsed.matchedBuiltInTrade === 'string' && builtinTradeNames.includes(parsed.matchedBuiltInTrade))
+        ? parsed.matchedBuiltInTrade
+        : null;
+
+      // Hard safety guard: never allow non-builtin industries to sneak into Plumbing/Roofing/Concrete
+      const combinedCheck = `${parsed.industryName || ''} ${cleanedMapsCategory} ${bizName}`;
+      if (matchedBuiltIn && isDistinctNonBuiltinIndustry(combinedCheck)) {
+        matchedBuiltIn = null;
+      }
+
+      const industryName = String(parsed.industryName || matchedBuiltIn || fallbackIndustryName).trim();
+      const industrySlug = sanitizeSlug(parsed.industrySlug || matchedBuiltIn || industryName);
+      const isKnownStockTrade = Boolean(matchedBuiltIn && TRADE_PHOTOGRAPHY_TAXONOMY[matchedBuiltIn]);
+
+      logSuccess(`AI Classified "${bizName}" -> ${industryName} (${isKnownStockTrade ? `Built-in pool: ${matchedBuiltIn}` : `Dynamic niche: ${industrySlug}`})`);
+
+      return {
+        industryName,
+        industrySlug,
+        matchedBuiltInTrade: matchedBuiltIn,
+        isKnownStockTrade,
+        heroPhotoQuery: String(parsed.heroPhotoQuery || `${industryName} professional service clean editorial photography`).trim(),
+        aboutPhotoQuery: String(parsed.aboutPhotoQuery || `${industryName} specialist workmanship clean photo`).trim(),
+        services: Array.isArray(parsed.services) && parsed.services.length >= 3 ? parsed.services.slice(0, 3) : null,
+        comparisonHeading: parsed.comparisonHeading || '',
+        comparisonFactorCol: parsed.comparisonFactorCol || '',
+        comparisonThemCol: parsed.comparisonThemCol || '',
+        comparisonFactors: Array.isArray(parsed.comparisonFactors) && parsed.comparisonFactors.length >= 3 ? parsed.comparisonFactors.slice(0, 4) : null,
+        estimatorHeading: parsed.estimatorHeading || '',
+        estimatorSubtitle: parsed.estimatorSubtitle || '',
+        estimatorScopeLabel: parsed.estimatorScopeLabel || '',
+        estimatorDefaultTypes: Array.isArray(parsed.estimatorDefaultTypes) && parsed.estimatorDefaultTypes.length >= 3 ? parsed.estimatorDefaultTypes.slice(0, 4) : null,
+        estimatorScopeOptions: Array.isArray(parsed.estimatorScopeOptions) && parsed.estimatorScopeOptions.length >= 3 ? parsed.estimatorScopeOptions.slice(0, 4) : null
+      };
+    } catch (err) {
+      logWarn(`AI Classifier fallback for "${bizName}": ${err.message}`);
+      return {
+        industryName: fallbackIndustryName,
+        industrySlug: fallbackSlug,
+        matchedBuiltInTrade: fallbackMatchedBuiltin,
+        isKnownStockTrade: Boolean(fallbackMatchedBuiltin && TRADE_PHOTOGRAPHY_TAXONOMY[fallbackMatchedBuiltin]),
+        heroPhotoQuery: `${fallbackIndustryName} professional local service wide editorial photography`,
+        aboutPhotoQuery: `${fallbackIndustryName} equipment technician local business clean photo`,
+        services: null,
+        comparisonHeading: '',
+        comparisonFactorCol: '',
+        comparisonThemCol: '',
+        comparisonFactors: null,
+        estimatorHeading: '',
+        estimatorSubtitle: '',
+        estimatorScopeLabel: '',
+        estimatorDefaultTypes: null,
+        estimatorScopeOptions: null
+      };
+    }
+  }
+
+  /**
+   * Multimodal Vision Verification Gate: Sends a downloaded candidate image buffer to Gemini
+   * to guarantee 100% trade purity, zero watermarks, zero competitor brand logos, and crisp quality.
+   */
+  async function verifyPhotoWithGeminiVision(imgBuf, industryName, slotDesc) {
+    if (!geminiApiKey || !imgBuf || imgBuf.length < 5000) {
+      return { pass: false, reason: 'Missing API key or tiny buffer' };
+    }
+    // Downscale to a compact 512px JPEG purely for fast, low-latency Vision verification
+    let visionBuf = imgBuf;
+    try {
+      const sharp = (await import('sharp')).default;
+      visionBuf = await sharp(imgBuf)
+        .resize({ width: 512, withoutEnlargement: true })
+        .jpeg({ quality: 72 })
+        .toBuffer();
+    } catch (_) {}
+
+    const prompt = `You are a strict website art director enforcing 100% Trade Purity.
+Evaluate this candidate photo for a "${industryName}" business website.
+Target subject for this slot: "${slotDesc}".
+
+Reject the image (pass: false) if ANY of these are true:
+1. It depicts the WRONG industry/trade (e.g. concrete, roofing, plumbing drain pipes, or generic office stock when the target is "${industryName}").
+2. It has ANY stock watermarks, text overlays, coupons, collages, diagrams, OR ANY visible third-party business name/logo/signage printed on equipment, tanks, trucks, uniforms, or buildings (e.g. another local company's name on a truck, sign, or tank).
+3. It is a plain white-background e-commerce product cutout, blurry, low-resolution, stretched, or looks like clip art / cartoon / screenshot.
+
+Approve the image (pass: true) ONLY if it is a clean, authentic, realistic in-situ photograph with NO competitor business names or signs that clearly fits "${slotDesc}" for "${industryName}".
+Return ONLY JSON: {"pass": true/false, "hasWatermark": true/false, "hasCompetitorBranding": true/false, "wrongIndustry": true/false, "subject": "5-word description of image", "reason": "short reason"}`;
+
+    const modelsToTry = Array.from(new Set([geminiFallbackModel, geminiModel, 'gemini-3-flash-preview'].filter(Boolean)));
+    for (const m of modelsToTry) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${geminiApiKey}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(12000),
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { inlineData: { mimeType: 'image/jpeg', data: visionBuf.toString('base64') } },
+                { text: prompt }
+              ]
+            }],
+            generationConfig: {
+              temperature: 0.1,
+              maxOutputTokens: 256,
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+        if (!res.ok) continue;
+        const data = await res.json();
+        const txt = (data.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/```(?:json)?/gi, '').replace(/```/g, '').trim();
+        if (!txt) continue;
+        const parsed = JSON.parse(txt);
+        const passed = Boolean(parsed.pass) && !parsed.hasWatermark && !parsed.hasCompetitorBranding && !parsed.wrongIndustry;
+        return {
+          pass: passed,
+          subject: parsed.subject || '',
+          reason: parsed.reason || ''
+        };
+      } catch (_) {}
+    }
+    return { pass: false, reason: 'Vision models unavailable or timed out' };
+  }
+
+  /**
+   * Auto-Expanding Vision-Verified Stock Library:
+   * For any newly encountered industry not in the 12 pre-built trade folders,
+   * checks assets/stock/<industrySlug>/ first; if missing, discovers clean editorial photos
+   * via Apps Script searchStockImages (Serper Images), verifies each image with Gemini Vision
+   * to enforce 100% Trade Purity, and caches them permanently on disk for instant reuse!
+   */
+  async function ensureIndustryStockPool(classification, servicesList = []) {
+    const industryName = String(classification?.industryName || 'Local Service').trim();
+    const industrySlug = sanitizeSlug(classification?.industrySlug || industryName);
+    if (!industrySlug) return null;
+
+    // Pick writable cache directory: prefer repo stockRootDir/<slug>, fallback to /tmp on read-only serverless
+    let cacheDir = stockRootDir ? path.join(stockRootDir, industrySlug) : path.join(require('node:os').tmpdir(), '624-stock-cache', industrySlug);
+    try {
+      fs.mkdirSync(cacheDir, { recursive: true });
+      const probe = path.join(cacheDir, '.write-test');
+      fs.writeFileSync(probe, 'ok');
+      fs.unlinkSync(probe);
+    } catch (_) {
+      cacheDir = path.join(require('node:os').tmpdir(), '624-stock-cache', industrySlug);
+      fs.mkdirSync(cacheDir, { recursive: true });
+    }
+
+    const slots = [
+      { key: 'hero', file: 'hero.jpg', desc: `${industryName} hero showcase`, query: classification?.heroPhotoQuery || `${industryName} professional local service wide photo` },
+      { key: 'about', file: 'about.jpg', desc: `${industryName} craftsmanship & team`, query: classification?.aboutPhotoQuery || `${industryName} technician service clean photo` },
+      { key: 'service-1', file: 'service-1.jpg', desc: servicesList[0]?.name || `${industryName} primary service`, query: classification?.services?.[0]?.photoQuery || `${servicesList[0]?.name || industryName} ${industryName} clean photo` },
+      { key: 'service-2', file: 'service-2.jpg', desc: servicesList[1]?.name || `${industryName} secondary service`, query: classification?.services?.[1]?.photoQuery || `${servicesList[1]?.name || industryName} ${industryName} installation photo` },
+      { key: 'service-3', file: 'service-3.jpg', desc: servicesList[2]?.name || `${industryName} maintenance & repair`, query: classification?.services?.[2]?.photoQuery || `${servicesList[2]?.name || industryName} ${industryName} residential photo` }
+    ];
+
+    const manifestPath = path.join(cacheDir, 'manifest.json');
+    let manifest = { industryName, industrySlug, slots: {} };
+    try {
+      if (fs.existsSync(manifestPath)) manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    } catch (_) {}
+
+    const usedUrls = new Set(Object.values(manifest.slots || {}).map(s => s?.sourceUrl).filter(Boolean));
+    const resolvedPaths = {};
+    let fetchedNewCount = 0;
+
+    let sharpMod = null;
+    try { sharpMod = (await import('sharp')).default; } catch (_) {}
+
+    for (const slot of slots) {
+      const destFile = path.join(cacheDir, slot.file);
+      if (fs.existsSync(destFile) && fs.statSync(destFile).size >= 12000) {
+        resolvedPaths[slot.key] = destFile;
+        continue;
+      }
+
+      if (!appsScriptUrl) continue;
+      logSub(`Auto-expanding stock library [${industrySlug}/${slot.file}] via Vision-verified discovery...`);
+
+      try {
+        const searchRes = await fetch(`${appsScriptUrl}?action=searchStockImages&query=${encodeURIComponent(slot.query)}&limit=10`, {
+          signal: AbortSignal.timeout(15000)
+        });
+        const searchJson = await searchRes.json();
+        const candidates = Array.isArray(searchJson?.images) ? searchJson.images : [];
+
+        for (const cand of candidates) {
+          if (!cand?.url || usedUrls.has(cand.url)) continue;
+          try {
+            const imgRes = await fetch(cand.url, {
+              headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+              signal: AbortSignal.timeout(10000)
+            });
+            if (!imgRes.ok) continue;
+            const cType = (imgRes.headers.get('content-type') || '').toLowerCase();
+            if (cType && !cType.includes('image')) continue;
+            const rawBuf = Buffer.from(await imgRes.arrayBuffer());
+            if (rawBuf.length < 12000) continue;
+
+            // Normalize to JPEG & check aspect/dimensions before sending to Vision
+            let jpegBuf = rawBuf;
+            if (sharpMod) {
+              const meta = await sharpMod(rawBuf).metadata();
+              if (!meta.width || !meta.height || meta.width < 480 || meta.height < 260) continue;
+              if (meta.height > meta.width * 1.35) continue;
+              jpegBuf = await sharpMod(rawBuf)
+                .resize({ width: slot.key === 'hero' ? 1400 : 1000, withoutEnlargement: true })
+                .flatten({ background: '#ffffff' })
+                .jpeg({ quality: 84, mozjpeg: true })
+                .toBuffer();
+            }
+
+            const vision = await verifyPhotoWithGeminiVision(jpegBuf, industryName, slot.desc);
+            if (vision.pass) {
+              fs.writeFileSync(destFile, jpegBuf);
+              usedUrls.add(cand.url);
+              resolvedPaths[slot.key] = destFile;
+              manifest.slots[slot.key] = {
+                file: slot.file,
+                query: slot.query,
+                sourceUrl: cand.url,
+                visionSubject: vision.subject,
+                cachedAt: new Date().toISOString()
+              };
+              fetchedNewCount++;
+              logSuccess(`Cached Vision-verified photo: assets/stock/${industrySlug}/${slot.file} ("${vision.subject}")`);
+              break;
+            }
+          } catch (_) {}
+        }
+      } catch (err) {
+        logWarn(`Stock discovery notice for ${industrySlug}/${slot.file}: ${err.message}`);
+      }
+    }
+
+    if (fetchedNewCount > 0) {
+      try { fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2)); } catch (_) {}
+    }
+
+    const serviceListPaths = [resolvedPaths['service-1'], resolvedPaths['service-2'], resolvedPaths['service-3']].filter(Boolean);
+    const anyPath = resolvedPaths.hero || serviceListPaths[0] || resolvedPaths.about || null;
+    if (!anyPath) return null;
+
+    return {
+      industrySlug,
+      cacheDir,
+      hero: resolvedPaths.hero || anyPath,
+      about: resolvedPaths.about || serviceListPaths[0] || anyPath,
+      services: serviceListPaths.length ? serviceListPaths : [anyPath]
+    };
   }
 
   async function researchBusinessOnline(lead, tradeInfo, preloadedResearchData = null) {
@@ -2187,14 +2577,21 @@ function createSiteBuilder(options = {}) {
     return researchData;
   }
 
-  async function synthesizeBespokeBranding(lead, tradeInfo, researchData) {
+  async function synthesizeBespokeBranding(lead, tradeInfo, researchData, classification = null) {
     const bizName = lead.businessName;
-    const trade = tradeInfo.trade;
+    const trade = classification?.industryName || tradeInfo.trade;
     const cityInfo = formatCityState(tradeInfo.city);
     const city = cityInfo.cityState;
-    const tradeKey = getTradeKey(trade, bizName);
+    const tradeKey = classification?.matchedBuiltInTrade
+      ? getTradeKey(classification.matchedBuiltInTrade, '')
+      : getTradeKey(trade, bizName);
     const copyProfile = getTradeCopyProfile(trade, bizName, city, lead.serviceArea);
-    const validLeadServices = hasRealCustomServices(lead.services) ? lead.services : [];
+    if (classification?.industryName) {
+      copyProfile.displayTrade = classification.industryName;
+    }
+    const validLeadServices = hasRealCustomServices(lead.services)
+      ? lead.services
+      : (Array.isArray(classification?.services) && classification.services.length >= 3 ? classification.services : []);
     const seedLayout = resolveDesignProfile('', bizName, tradeKey, getSlugSeed(bizName)).layoutStyle;
 
     logSub(`Synthesizing tailored visual identity and color scheme for "${bizName}"...`);
@@ -2274,6 +2671,7 @@ Return ONLY valid JSON matching this schema:
       const resolvedLayout = resolveDesignProfile(parsed.layoutStyle, bizName, tradeKey, getSlugSeed(bizName)).layoutStyle;
       parsed.layoutStyle = (resolvedLayout === 'industrial-contractor' && seedLayout !== 'industrial-contractor') ? seedLayout : resolvedLayout;
       parsed.palette = normalizePalette(parsed.palette, tradeKey, researchData);
+      if (classification) parsed.classification = classification;
       logSuccess(`Brand identity created: "${parsed.aestheticVibe}" (Layout: ${parsed.layoutStyle}, Theme: ${parsed.themeMode}, Primary: ${parsed.palette.primary})`);
       return parsed;
     } catch (err) {
@@ -2288,8 +2686,9 @@ Return ONLY valid JSON matching this schema:
         palette: fallbackPalette,
         tagline: copyProfile.fallbackTagline,
         ownerStory: copyProfile.fallbackOwnerStory,
-        calculatorOptions: copyProfile.estimatorDefaultTypes,
-        services: (validLeadServices.length >= 3) ? validLeadServices : copyProfile.fallbackServices
+        calculatorOptions: classification?.estimatorDefaultTypes || copyProfile.estimatorDefaultTypes,
+        services: (validLeadServices.length >= 3) ? validLeadServices : copyProfile.fallbackServices,
+        classification: classification || null
       };
     }
   }
@@ -2516,6 +2915,23 @@ Return ONLY valid JSON matching this schema:
           branding.services?.[2] || { name: `${tradeKey} Repairs`, desc: 'Fast restoration' }
         ];
 
+    // Auto-Expanding Vision-Verified Stock Pool for non-builtin industries (e.g. Water Treatment, Siding, Painting, Auto Repair)
+    const classification = branding.classification || null;
+    const builtinTradeMatch = classification
+      ? (classification.isKnownStockTrade ? classification.matchedBuiltInTrade : null)
+      : normalizeTradeCategory(tradeInfo.trade, lead.businessName);
+    let dynamicStockPool = null;
+    if (!builtinTradeMatch) {
+      const effectiveClassification = classification || {
+        industryName: tradeInfo.trade || 'Local Service',
+        industrySlug: sanitizeSlug(tradeInfo.trade || lead.businessName || 'local-service'),
+        heroPhotoQuery: `${tradeInfo.trade || lead.businessName} professional service clean editorial photography`,
+        aboutPhotoQuery: `${tradeInfo.trade || lead.businessName} specialist workmanship clean photo`,
+        services: servicesList
+      };
+      dynamicStockPool = await ensureIndustryStockPool(effectiveClassification, servicesList);
+    }
+
     // Service photos: Strict contextual matching per <user_rules>
     for (let idx = 0; idx < servicesList.length; idx++) {
       const svc = servicesList[idx] || {};
@@ -2527,7 +2943,7 @@ Return ONLY valid JSON matching this schema:
         continue;
       }
       const svcContext = (svc.name || '') + ' ' + (svc.desc || '');
-      const svcFallback = resolveContextualPhoto(tradeKey, svcContext, 'service', idx);
+      const svcFallback = resolveContextualPhoto(tradeKey, svcContext, 'service', idx, dynamicStockPool);
       const usedSvc = await downloadValidatedPhoto(findScrapedImageMatch(svcContext), svcFallback, destServiceImg, { minBytes: 10000, minWidth: 300, minHeight: 200 });
       if (usedSvc && usedSvc !== svcFallback) {
         consumedRealUrls.add(usedSvc);
@@ -2539,7 +2955,7 @@ Return ONLY valid JSON matching this schema:
     // On 'split-hero-timber', hero is an unwashed showcase card so pick hero first.
     // On 'shield-banner-estimator', hero is a faded backdrop while gallery-1..3 and about are unwashed cards,
     // so assign top company photos (fleet vans/work) to gallery & about first before consuming for hero backdrop.
-    const heroFallback = resolveContextualPhoto(tradeKey, lead.businessName + ' ' + (branding.tagline || ''), 'hero', seed);
+    const heroFallback = resolveContextualPhoto(tradeKey, lead.businessName + ' ' + (branding.tagline || ''), 'hero', seed, dynamicStockPool);
     const assignHero = async () => {
       if (clientOverride?.heroPath && fs.existsSync(clientOverride.heroPath)) {
         fs.copyFileSync(clientOverride.heroPath, path.join(imgDir, 'hero.jpg'));
@@ -2560,7 +2976,7 @@ Return ONLY valid JSON matching this schema:
         fs.copyFileSync(clientOverride.aboutPath, path.join(imgDir, 'about.jpg'));
         realPhotoCount++;
       } else {
-        const aboutFallback = resolveContextualPhoto(tradeKey, branding.ownerStory || '', 'about', seed);
+        const aboutFallback = resolveContextualPhoto(tradeKey, branding.ownerStory || '', 'about', seed, dynamicStockPool);
         const usedAbout = await downloadValidatedPhoto(getRemainingPhotoCandidates(true), aboutFallback, path.join(imgDir, 'about.jpg'), { minBytes: 10000, minWidth: 300, minHeight: 200 });
         if (usedAbout && usedAbout !== aboutFallback) {
           consumedRealUrls.add(usedAbout);
@@ -2578,7 +2994,7 @@ Return ONLY valid JSON matching this schema:
           continue;
         }
         const gSvc = servicesList[gIdx] || servicesList[0];
-        const gFallback = resolveContextualPhoto(tradeKey, (gSvc?.name || '') + ' ' + (gSvc?.desc || ''), 'service', gIdx + 3);
+        const gFallback = resolveContextualPhoto(tradeKey, (gSvc?.name || '') + ' ' + (gSvc?.desc || ''), 'service', gIdx + 3, dynamicStockPool);
         const usedG = await downloadValidatedPhoto(getRemainingPhotoCandidates(true), gFallback, destGalleryImg, { minBytes: 10000, minWidth: 240, minHeight: 200 });
         if (usedG && usedG !== gFallback) {
           consumedRealUrls.add(usedG);
@@ -2600,7 +3016,7 @@ Return ONLY valid JSON matching this schema:
         gallery1Set = true;
       } else {
         const g1Svc = servicesList[0];
-        const g1Fallback = resolveContextualPhoto(tradeKey, (g1Svc?.name || '') + ' ' + (g1Svc?.desc || ''), 'service', 3);
+        const g1Fallback = resolveContextualPhoto(tradeKey, (g1Svc?.name || '') + ' ' + (g1Svc?.desc || ''), 'service', 3, dynamicStockPool);
         const usedG1 = await downloadValidatedPhoto(getRemainingPhotoCandidates(true), g1Fallback, destG1, { minBytes: 10000, minWidth: 240, minHeight: 200 });
         if (usedG1 && usedG1 !== g1Fallback) {
           consumedRealUrls.add(usedG1);
@@ -2613,13 +3029,13 @@ Return ONLY valid JSON matching this schema:
         fs.copyFileSync(clientOverride.aboutPath, path.join(imgDir, 'about.jpg'));
         realPhotoCount++;
       } else {
-        const aboutFallback = resolveContextualPhoto(tradeKey, branding.ownerStory || '', 'about', seed);
+        const aboutFallback = resolveContextualPhoto(tradeKey, branding.ownerStory || '', 'about', seed, dynamicStockPool);
         const aboutCandidates = getRemainingPhotoCandidates(true);
         const usedAbout = await downloadValidatedPhoto(aboutCandidates, aboutFallback, path.join(imgDir, 'about.jpg'), { minBytes: 10000, minWidth: 300, minHeight: 200 });
         if (usedAbout && usedAbout !== aboutFallback) {
           consumedRealUrls.add(usedAbout);
           realPhotoCount++;
-        } else if (aboutCandidates.length === 0 && fs.existsSync(destG1) && !clientOverride?.aboutPath) {
+        } else if (realPhotoCount > 0 && aboutCandidates.length === 0 && fs.existsSync(destG1) && !clientOverride?.aboutPath) {
           // If company only had 1 real photo (put in gallery-1), also feature it on About page instead of generic stock
           fs.copyFileSync(destG1, path.join(imgDir, 'about.jpg'));
         }
@@ -2634,7 +3050,7 @@ Return ONLY valid JSON matching this schema:
           continue;
         }
         const gSvc = servicesList[gIdx] || servicesList[0];
-        const gFallback = resolveContextualPhoto(tradeKey, (gSvc?.name || '') + ' ' + (gSvc?.desc || ''), 'service', gIdx + 3);
+        const gFallback = resolveContextualPhoto(tradeKey, (gSvc?.name || '') + ' ' + (gSvc?.desc || ''), 'service', gIdx + 3, dynamicStockPool);
         const usedG = await downloadValidatedPhoto(getRemainingPhotoCandidates(true), gFallback, destGalleryImg, { minBytes: 10000, minWidth: 240, minHeight: 200 });
         if (usedG && usedG !== gFallback) {
           consumedRealUrls.add(usedG);
@@ -2750,13 +3166,34 @@ Return ONLY valid JSON matching this schema:
     const email = (lead.email && lead.email !== 'No email found') ? lead.email : '';
     const cityInfo = formatCityState(tradeInfo.city);
     const city = cityInfo.cityState;
-    const trade = tradeInfo.trade;
-    const tradeKey = getTradeKey(trade, bizName);
+    const trade = branding.classification?.industryName || tradeInfo.trade;
+    const tradeKey = branding.classification?.matchedBuiltInTrade
+      ? getTradeKey(branding.classification.matchedBuiltInTrade, '')
+      : getTradeKey(trade, bizName);
     const rawServiceArea = lead.serviceArea || '';
     const serviceArea = (!rawServiceArea || (!cityInfo.isFoxValley && /^fox valley & northeast wisconsin \(appleton/i.test(rawServiceArea)))
       ? `${cityInfo.regionShort} (${cityInfo.schemaCities.join(', ')})`
       : rawServiceArea;
-    const cp = getTradeCopyProfile(trade, bizName, city, serviceArea);
+    const cp = { ...getTradeCopyProfile(trade, bizName, city, serviceArea) };
+    const cls = branding.classification || null;
+    if (cls) {
+      if (cls.industryName) cp.displayTrade = cls.industryName;
+      if (cls.comparisonHeading) cp.comparisonHeading = cls.comparisonHeading;
+      if (cls.comparisonFactorCol) cp.comparisonFactorCol = cls.comparisonFactorCol;
+      if (cls.comparisonThemCol) cp.comparisonThemCol = cls.comparisonThemCol;
+      if (cls.estimatorHeading) cp.estimatorHeading = cls.estimatorHeading;
+      if (cls.estimatorSubtitle) cp.estimatorSubtitle = cls.estimatorSubtitle;
+      if (cls.estimatorScopeLabel) cp.estimatorScopeLabel = cls.estimatorScopeLabel;
+      if (Array.isArray(cls.estimatorDefaultTypes) && cls.estimatorDefaultTypes.length >= 3) {
+        cp.estimatorDefaultTypes = cls.estimatorDefaultTypes;
+      }
+      if (Array.isArray(cls.estimatorScopeOptions) && cls.estimatorScopeOptions.length >= 3) {
+        cp.estimatorScopeOptions = cls.estimatorScopeOptions;
+      }
+    }
+    const activeComparisonFactors = (cls && Array.isArray(cls.comparisonFactors) && cls.comparisonFactors.length >= 3)
+      ? cls.comparisonFactors
+      : getComparisonFactors(trade, bizName);
     const normalizeCopyRegion = (txt) => {
       if (!txt || typeof txt !== 'string') return txt;
       const capitalized = txt.replace(/\bfox\s+valley\b/gi, 'Fox Valley');
@@ -3313,7 +3750,7 @@ Return ONLY valid JSON matching this schema:
                 </tr>
               </thead>
               <tbody class="divide-y" style="border-color: #E2E8F0;">
-                ${getComparisonFactors(trade, bizName).map(row => `
+                ${activeComparisonFactors.map(row => `
                   <tr>
                     <td class="p-4 font-semibold" style="color: #111827;">${escapeHtml(row.factor)}</td>
                     <td class="p-4 font-bold text-emerald-700">&#10004; ${escapeHtml(row.us)}</td>
@@ -3583,7 +4020,7 @@ Return ONLY valid JSON matching this schema:
                 <h2 class="text-3xl font-extrabold brand-heading" style="color: #111827;">${escapeHtml(cp.aboutHeading)}</h2>
                 <p class="text-base leading-relaxed" style="color: #475569;">${escapeHtml(activeOwnerStory)}</p>
                 <div class="sw-grid-2 pt-2" style="gap: 1rem;">
-                  ${getComparisonFactors(trade, bizName).slice(0, 2).map(row => `
+                  ${activeComparisonFactors.slice(0, 2).map(row => `
                     <div class="p-4 sw-card" style="background-color: #F8FAFC;">
                       <span class="text-xs font-extrabold uppercase block mb-1" style="color: ${lightSurfaceAccent};">${escapeHtml(row.factor)}</span>
                       <p class="text-xs font-semibold" style="color: #111827;">&#10004; ${escapeHtml(row.us)}</p>
@@ -3727,7 +4164,7 @@ Return ONLY valid JSON matching this schema:
               <span class="text-xs font-extrabold uppercase tracking-widest block" style="color: ${lightSurfaceAccent};">${escapeHtml(cp.comparisonEyebrow)}</span>
               <h2 class="text-3xl sm:text-4xl font-extrabold brand-heading" style="color: #111827;">${escapeHtml(cp.comparisonHeading)}</h2>
               <div class="sw-grid-2" style="gap: 1rem;">
-                ${getComparisonFactors(trade, bizName).map(row => `
+                ${activeComparisonFactors.map(row => `
                   <div class="p-4 sw-card" style="background-color: #FAFAF9; border-color: #E7E5E4;">
                     <span class="text-xs font-extrabold uppercase block mb-1" style="color: ${lightSurfaceAccent};">${escapeHtml(row.factor)}</span>
                     <p class="text-xs font-bold" style="color: #111827;">&#10004; ${escapeHtml(row.us)}</p>
@@ -4432,6 +4869,8 @@ Sitemap: https://${slug}.pages.dev/sitemap.xml
 
   return {
     researchBusinessOnline,
+    classifyBusinessIndustry,
+    ensureIndustryStockPool,
     synthesizeBespokeBranding,
     prepareProjectAssets,
     generateBespokeSiteMarkup,
@@ -4453,8 +4892,10 @@ Sitemap: https://${slug}.pages.dev/sitemap.xml
 
 module.exports = {
   ROTATING_NICHES,
+  ROTATING_CITY_SWEEPS,
   createSiteBuilder,
   normalizeTradeCategory,
+  isDistinctNonBuiltinIndustry,
   sanitizeSlug,
   escapeHtml,
   formatCityState,

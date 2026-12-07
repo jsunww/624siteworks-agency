@@ -29,8 +29,9 @@ function extractReviewCount(lead) {
 }
 
 function matchesNicheTrade(lead, targetNiche) {
+  if (!targetNiche || targetNiche.mode === 'city_sweep') return false;
   const trade = String(targetNiche?.trade || '').trim().toLowerCase();
-  if (!trade) return false;
+  if (!trade || trade === 'any local business' || trade === 'local business') return false;
   const text = `${lead?.businessName || ''} ${lead?.ratingReviews || ''} ${lead?.aiPrompt || ''} ${lead?.siteIssues || ''}`.toLowerCase();
   return text.includes(trade);
 }
@@ -71,3 +72,4 @@ module.exports = {
   matchesNicheTrade,
   rankCandidatesEmailFirst
 };
+

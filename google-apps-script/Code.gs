@@ -131,6 +131,8 @@ function handleLeadEngineApiRequest_(params) {
       res = researchCustomProspectCore(params);
     } else if (action === 'refreshContacts') {
       res = refreshLeadContactsCore(params);
+    } else if (action === 'searchStockImages') {
+      res = searchStockImagesCore_(params);
     } else if (action === 'purgeUsableWebsites') {
       res = purgeUsableWebsitesCore();
     } else if (action === 'saveKeys') {
@@ -531,7 +533,11 @@ function scrapeAndAuditLeadsCore(query) {
     const reviewsCount = Number(item.reviews || 0);
 
     if (!bizName) continue;
-    // Skip national franchises or chains without local phone numbers if needed
+    // Skip national franchises, chains, banks, schools, government offices, and non-target listings
+    if (isChainOrNonTargetBusiness_(bizName, item.type || '', item.site || '')) {
+      skippedUsableCount++;
+      continue;
+    }
     if (!item.phone && !item.site && !item.facebook) continue;
     if (existingNames.has(bizName.toLowerCase())) continue;
 
@@ -593,7 +599,9 @@ function scrapeAndAuditLeadsCore(query) {
     const domainStatus = audit.verifiedUrl || siteUrl || fbUrl || 'No Website Listed';
     const hoursStr = formatWorkingHours_(item.working_hours);
     const ratingVal = item.rating ? Number(item.rating).toFixed(1) : '5.0';
-    const tradeType = item.type || query.split(',')[0].trim();
+    const rawQueryPrefix = query.split(',')[0].trim();
+    const isBroadSweepQuery = /\b(local\s+business|small\s+business|service\s+business|home\s+services?|local\s+contractors?|repair\s+services?|independent\s+trades?)\b/i.test(rawQueryPrefix);
+    const tradeType = (item.type && String(item.type).trim()) || (isBroadSweepQuery ? 'Local Service Business' : rawQueryPrefix);
     const ratingBadge = ratingVal + ' \u2605 (' + reviewsCount + ' reviews) - ' + tradeType;
 
     const row = new Array(TOTAL_COLS).fill('');
@@ -4146,5 +4154,101 @@ function refreshLeadContactsCore(params) {
     nextStartRow: nextStartRow,
     updates: updates,
     message: 'Refreshed ' + processedCount + ' lead(s): ' + updatedEmailCount + ' email(s) recovered, ' + updatedDomainCount + ' domain/FB link(s) improved.'
+  };
+}
+
+/**
+ * Filters out national chains, big-box retail, banks, government offices, schools,
+ * and non-target categories during broad niche-agnostic city sweeps.
+ */
+function isChainOrNonTargetBusiness_(bizName, placeType, siteUrl) {
+  const name = String(bizName || '').toLowerCase();
+  const pType = String(placeType || '').toLowerCase();
+  const site = String(siteUrl || '').toLowerCase();
+
+  const nonTargetCategoryRx = /\b(atm|bank|credit union|post office|government office|city hall|courthouse|police|fire station|public library|school|elementary school|high school|university|college|church|synagogue|mosque|hospital|emergency room|pharmacy|gas station|convenience store|supermarket|grocery store|department store|shopping mall|fast food|parking lot|park|cemetery|airport|transit station|bus stop|motel|hotel chain)\b/i;
+  if (nonTargetCategoryRx.test(pType)) return true;
+
+  const chainNameRx = /\b(walmart|target|menards|home depot|lowe'?s|fleet farm|costco|sam'?s club|aldi|pick 'n save|meijer|festival foods|kwik trip|shell|bp gas|exxon|mobil|speedway|casey'?s|mcdonald'?s|burger king|wendy'?s|taco bell|subway|starbucks|dunkin|culver'?s|domino'?s|pizza hut|panera|chipotle|kfc|arby'?s|dairy queen|walgreens|cvs|dollar general|dollar tree|family dollar|autozone|o'?reilly auto|advance auto|napa auto|jiffy lube|valvoline|midas|firestone|goodyear|safelite|u-haul|fedex|ups store|usps|chase bank|wells fargo|us bank|bank of america|associated bank|bmo harris|h&r block|jackson hewitt|state farm|american family|allstate|geico|roto-rooter|mr\.?\s*rooter|mr\.?\s*handyman|mr\.?\s*electric|servicemaster|servpro|stanley steemer|terminix|orkin|trugreen|culligan|leafguard|leaf filter|bath fitter|renewal by andersen|window world|tuff shed|public storage|extra space storage|cube smart|planet fitness|anytime fitness|great clips|sport clips|supercuts|petsmart|petco)\b/i;
+  if (chainNameRx.test(name)) return true;
+
+  const chainDomainRx = /(walmart\.com|target\.com|menards\.com|homedepot\.com|lowes\.com|kwiktrip\.com|mcdonalds\.com|subway\.com|starbucks\.com|walgreens\.com|cvs\.com|autozone\.com|oreillyauto\.com|rotorooter\.com|servpro\.com|servicemaster\.com|culligan\.com|trugreen\.com|orkin\.com|terminix\.com|uhaul\.com|fedex\.com|ups\.com|usps\.com|\.gov(?:\/|$)|\.edu(?:\/|$))/i;
+  if (site && chainDomainRx.test(site)) return true;
+
+  return false;
+}
+
+/**
+ * Searches clean editorial stock/commercial photography via Serper Images
+ * for newly encountered industries (used by the auto-expanding stock cache + Gemini Vision verifier).
+ */
+function searchStockImagesCore_(params) {
+  const props = PropertiesService.getScriptProperties();
+  const serperKey = props.getProperty('SERPER_API_KEY');
+  if (!serperKey) {
+    return { success: false, error: 'SERPER_API_KEY not configured in Apps Script.' };
+  }
+
+  const rawQuery = String(params.query || params.q || '').trim();
+  if (!rawQuery) {
+    return { success: false, error: 'Missing required query parameter.' };
+  }
+
+  const limit = Math.min(20, Math.max(4, Number(params.limit || 12)));
+  const cleanQuery = rawQuery + ' -shutterstock -istock -gettyimages -alamy -dreamstime -123rf -depositphotos -vecteezy -watermark -logo -clipart';
+
+  const resp = UrlFetchApp.fetch('https://google.serper.dev/images', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { 'X-API-KEY': serperKey },
+    payload: JSON.stringify({ q: cleanQuery, gl: 'us', hl: 'en', num: 20 }),
+    muteHttpExceptions: true
+  });
+
+  const code = resp.getResponseCode();
+  const body = resp.getContentText();
+  if (code < 200 || code >= 300) {
+    return { success: false, error: 'Serper Images HTTP ' + code + ': ' + body.slice(0, 200) };
+  }
+
+  const parsed = JSON.parse(body);
+  const rawImages = Array.isArray(parsed.images) ? parsed.images : [];
+  const blockedHostsRx = /(shutterstock|istockphoto|gettyimages|alamy|dreamstime|123rf|depositphotos|vecteezy|stock\.adobe|freepik|canva|pinterest|facebook\.com|fbsbx\.com|instagram\.com|tiktok\.com|youtube\.com|ytimg\.com|yelpcdn\.com|amazon\.com|walmart\.com|ebay\.com|homedepot\.com|lowes\.com|menards\.com|aliexpress|temu|etsy\.com|svg|wikimedia\.org\/.*diagram)/i;
+
+  const candidates = [];
+  const seen = new Set();
+
+  for (let i = 0; i < rawImages.length; i++) {
+    const img = rawImages[i] || {};
+    const u = String(img.imageUrl || '').trim();
+    if (!u || !/^https?:\/\//i.test(u)) continue;
+    if (seen.has(u)) continue;
+    if (blockedHostsRx.test(u.toLowerCase())) continue;
+    if (/\.(svg|gif|ico)(?:\?|$)/i.test(u)) continue;
+
+    const w = Number(img.imageWidth || 0);
+    const h = Number(img.imageHeight || 0);
+    // Prefer landscape / clean editorial dimensions when reported
+    if (w > 0 && h > 0) {
+      if (w < 500 || h < 300) continue;
+      if (h > w * 1.35) continue; // skip tall portrait pins
+    }
+
+    seen.add(u);
+    candidates.push({
+      url: u,
+      title: String(img.title || ''),
+      source: String(img.source || ''),
+      width: w,
+      height: h
+    });
+    if (candidates.length >= limit) break;
+  }
+
+  return {
+    success: true,
+    query: rawQuery,
+    count: candidates.length,
+    images: candidates
   };
 }

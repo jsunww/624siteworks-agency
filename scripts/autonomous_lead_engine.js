@@ -35,6 +35,7 @@ const {
 } = require('./lib/lead_prioritizer.cjs');
 const {
   ROTATING_NICHES,
+  ROTATING_CITY_SWEEPS,
   createSiteBuilder,
   sanitizeSlug,
   escapeHtml,
@@ -116,6 +117,7 @@ const siteBuilder = createSiteBuilder({
 
 const {
   researchBusinessOnline,
+  classifyBusinessIndustry,
   synthesizeBespokeBranding,
   prepareProjectAssets,
   generateBespokeSiteMarkup,
@@ -832,8 +834,16 @@ async function buildAndDeploySpecSite(lead, tradeInfo) {
     researchData.socials = { ...researchData.socials, ...clientOverride.socials };
   }
 
-  // Synthesize bespoke visual branding & color palette via Gemini (and merge verified client overrides)
-  const branding = await synthesizeBespokeBranding(lead, effectiveTradeInfo, researchData);
+  // 1b. Per-Business AI Industry Classifier (NEVER force into a scheduled search niche!)
+  const classification = clientOverride?.trade
+    ? null
+    : await classifyBusinessIndustry(lead, researchData);
+  if (classification?.industryName) {
+    effectiveTradeInfo.trade = classification.industryName;
+  }
+
+  // 2. Synthesize bespoke visual branding & color palette via Gemini (and merge verified client overrides)
+  const branding = await synthesizeBespokeBranding(lead, effectiveTradeInfo, researchData, classification);
   if (clientOverride) {
     if (clientOverride.displayBrandName) branding.displayBrandName = clientOverride.displayBrandName;
     if (clientOverride.layoutStyle) branding.layoutStyle = clientOverride.layoutStyle;
@@ -897,14 +907,7 @@ async function buildAndDeploySpecSite(lead, tradeInfo) {
   // Step 4: Register in Firestore demo_sites collection
   logSub('Registering in Firestore "demo_sites" collection...');
   try {
-    let detectedTrade = effectiveTradeInfo.trade;
-    if (lead.ratingReviews && lead.ratingReviews.includes('-')) {
-      const ext = lead.ratingReviews.split('-')[1]?.trim();
-      if (ext && ext.length > 2 && ext.length < 40) {
-        detectedTrade = ext.replace(/contractor|services|company|llc|inc/gi, '').trim() || effectiveTradeInfo.trade;
-        detectedTrade = detectedTrade.charAt(0).toUpperCase() + detectedTrade.slice(1);
-      }
-    }
+    let detectedTrade = classification?.industryName || effectiveTradeInfo.trade;
     let detectedCity = effectiveTradeInfo.city;
     if (!clientOverride?.city && lead.serviceArea && lead.serviceArea.includes('(')) {
       const inside = lead.serviceArea.split('(')[1].split(')')[0];
@@ -928,7 +931,7 @@ async function buildAndDeploySpecSite(lead, tradeInfo) {
     logWarn(`Could not register in Firestore demo_sites: ${e.message}`);
   }
 
-  return { slug, previewUrl, siteDir, branding, researchData, lhAudit };
+  return { slug, previewUrl, siteDir, branding, researchData, lhAudit, industry: effectiveTradeInfo.trade };
 }
 
 // ============================================================================
@@ -973,7 +976,7 @@ async function sendDailyCompletionDigest(targetNiche, results) {
 
   const rowsHtml = results.map(r => `
     <tr style="border-bottom: 1px solid #e2e8f0;">
-      <td style="padding: 12px 16px; font-weight: 600; color: #0f172a;">${escapeHtml(r.lead.businessName)}</td>
+      <td style="padding: 12px 16px; font-weight: 600; color: #0f172a;">${escapeHtml(r.lead.businessName)}<div style="font-size:11px;color:#64748b;font-weight:500;">${escapeHtml(r.industry || '')}</div></td>
       <td style="padding: 12px 16px; color: #dc2626; font-weight: 700;">${r.lead.badnessScore || 50}/100</td>
       <td style="padding: 12px 16px;"><a href="${r.previewUrl}" target="_blank" style="color: #2563eb; text-decoration: underline; font-weight: 600;">${r.previewUrl}</a></td>
       <td style="padding: 12px 16px; color: #16a34a; font-weight: 700;">⚡ ⚡ ${r.lhAudit?.performance || 99}% / ${r.lhAudit?.accessibility || 100}% / ${r.lhAudit?.bestPractices || 100}% / ${r.lhAudit?.seo || 100}% | 🤖 ${r.lhAudit?.agenticBrowsing || '4/4'} (100%)</td>
@@ -1045,15 +1048,16 @@ async function runAutonomousLeadEngine() {
   const isDryRun = args.includes('--dry-run');
   const countToBuild = 5;
 
-  // Determine current niche from rotation schedule, advancing automatically if a niche has < 5 qualified leads
+  // Determine current niche-agnostic city sweep from rotation schedule, advancing automatically if < 5 qualified leads
   const state = loadState();
-  let nextIndex = (state.lastRunIndex + 1) % ROTATING_NICHES.length;
-  let targetNiche = ROTATING_NICHES[nextIndex];
+  const schedulePool = ROTATING_CITY_SWEEPS;
+  let nextIndex = (state.lastRunIndex + 1) % schedulePool.length;
+  let targetNiche = schedulePool[nextIndex];
   let chosenLeads = [];
 
-  for (let attempt = 0; attempt < ROTATING_NICHES.length; attempt++) {
-    targetNiche = ROTATING_NICHES[nextIndex];
-    console.log(`\n📅 Scheduled Niche [${nextIndex + 1}/${ROTATING_NICHES.length}]: \x1b[33m${targetNiche.trade}\x1b[0m in \x1b[32m${targetNiche.city}\x1b[0m`);
+  for (let attempt = 0; attempt < schedulePool.length; attempt++) {
+    targetNiche = schedulePool[nextIndex];
+    console.log(`\n📅 Scheduled City Sweep [${nextIndex + 1}/${schedulePool.length}]: \x1b[33m${targetNiche.trade}\x1b[0m in \x1b[32m${targetNiche.city}\x1b[0m`);
     console.log(`🔎 Maps Query: "${targetNiche.query}"`);
     if (isDryRun && attempt === 0) {
       console.log('⚡ Running in DRY-RUN mode (no deployments or drafts).');
@@ -1062,21 +1066,21 @@ async function runAutonomousLeadEngine() {
     // Agent 1: The Scout
     await runTheScout(targetNiche);
 
-    // Agent 2: The Diagnoser & Ranker
+    // Agent 2: The Diagnoser & Ranker (Email-First across ALL local industries)
     chosenLeads = await runTheDiagnoser(targetNiche, countToBuild);
 
     if (chosenLeads.length >= countToBuild) {
       break;
     }
 
-    if (attempt + 1 < ROTATING_NICHES.length) {
-      logWarn(`Only ${chosenLeads.length}/${countToBuild} qualified prospects found for "${targetNiche.query}". Advancing to next niche...`);
-      nextIndex = (nextIndex + 1) % ROTATING_NICHES.length;
+    if (attempt + 1 < schedulePool.length) {
+      logWarn(`Only ${chosenLeads.length}/${countToBuild} qualified prospects found for "${targetNiche.query}". Advancing to next city sweep...`);
+      nextIndex = (nextIndex + 1) % schedulePool.length;
     }
   }
 
   if (chosenLeads.length === 0) {
-    throw new Error('No qualified prospects (No-Website, Facebook-Only, Broken, or Really Bad websites) found across niches.');
+    throw new Error('No qualified prospects (No-Website, Facebook-Only, Broken, or Really Bad websites) found across city sweeps.');
   }
 
   if (isDryRun) {
@@ -1091,10 +1095,14 @@ async function runAutonomousLeadEngine() {
     const lead = chosenLeads[i];
     logStep(3, 'The Builder', `[${i + 1}/${chosenLeads.length}] Generating Bespoke Spec Site for "${lead.businessName}"...`);
 
+    // NEVER overwrite a lead's true industry with targetNiche.trade!
+    // buildAndDeploySpecSite runs classifyBusinessIndustry() per business from real Google Maps category + web evidence.
     const resolved = resolveLeadTradeAndCity(lead);
-    const effectiveLeadTrade = (resolved.tradeKey && resolved.tradeKey !== 'Home Services')
-      ? { ...targetNiche, trade: resolved.tradeKey, city: resolved.city || targetNiche.city }
-      : targetNiche;
+    const effectiveLeadTrade = {
+      ...targetNiche,
+      trade: resolved.tradeKey || 'Local Service Business',
+      city: resolved.city || targetNiche.city
+    };
     const buildResult = await buildAndDeploySpecSite(lead, effectiveLeadTrade);
 
     logStep(4, 'The Pitcher', `[${i + 1}/${chosenLeads.length}] Drafting Outreach Email in Zoho Mail for "${lead.businessName}"...`);
@@ -1103,6 +1111,7 @@ async function runAutonomousLeadEngine() {
     results.push({
       lead: lead,
       slug: buildResult.slug,
+      industry: buildResult.industry,
       previewUrl: buildResult.previewUrl,
       lhAudit: buildResult.lhAudit
     });
