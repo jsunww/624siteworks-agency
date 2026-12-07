@@ -1595,23 +1595,29 @@ function createDraftsCore() {
       const qrBlob = captureQrCodeBlob_(qrTargetUrl, bizName);
       const claimUrl = CONFIG.CLAIM_BASE_URL + '?business=' + encodeURIComponent(bizName) + '&preview=' + encodeURIComponent(previewUrl);
 
-      const subject = 'Appleton-based web designer here – I built a better-ranking site concept for you.';
-
-      let plainImprovements = '';
-      if (improvements.length > 0) {
-        plainImprovements = 'Simply swapping in this new site helps your business right away:\n' +
-          improvements.map(function(item) {
-            return '• ' + item.title + ': ' + item.desc;
-          }).join('\n') + '\n\n';
-      }
+      const subject = 'Quick website mockup for ' + bizName + ' (Appleton local)';
+      const currentSituation = describeCurrentWebSituation_(siteIssues, domainStatus);
 
       const plainBody =
         'Hi ' + bizName + ' team,\n\n' +
-        'I\'m Jason Woodrow, and I run a small local studio right here in Appleton (624 Siteworks)—not an out-of-state marketing agency.\n\n' +
-        'While looking at local Fox Valley businesses, I noticed ' + bizName + ' has a strong reputation, but your current web setup is leaving local leads on the table. So I went ahead and built a live working preview of a new site for you:\n' +
+        'I\'m Jason Woodrow—I run a small local web studio right here in Appleton (624 Siteworks), not an out-of-state marketing agency.\n\n' +
+        'I came across ' + bizName + ' and saw your strong local reputation, but noticed ' + currentSituation + '. I went ahead and put together a private starting mockup so you can see what a fast, modern site could look like for you:\n' +
         previewUrl + '\n\n' +
-        plainImprovements +
-        'Zero obligation—I already built the draft. If you want to put it on your domain, my flat options are at ' + claimUrl + ', or just call/text my cell at ' + CONFIG.AGENCY_PHONE + '.\n\n' +
+        'WHERE THIS DRAFT STANDS RIGHT NOW:\n' +
+        '• Private & unlisted: Not indexed on Google and not connected to your domain.\n' +
+        '• Starting draft: Some photos and wording are placeholders just to show layout, speed, and mobile fit—if you like the direction, we swap everything for your real photos, logo, and exact services before launch.\n\n' +
+        'TRANSPARENT FLAT PRICING (NO CONTRACTS OR SURPRISES):\n' +
+        '• Starter — $595 one-time (1-page site)\n' +
+        '• Pro — $995 one-time (4-page site like this mockup — most popular)\n' +
+        '• Premium — $1,695 one-time (expanded site + 6 months of hosting & care included)\n' +
+        '• Optional "Peace of Mind" Care Plan — $89/mo (or $890/yr) for hosting, SSL, domain management & up to 2 updates/month (cancel anytime)—or $0/mo if you prefer to self-host.\n' +
+        '• Optional On-Site Photo, Video & Drone Add-On — +$495 one-time for fresh local jobsite, crew & aerial visuals.\n' +
+        'Full package details & terms: ' + claimUrl + '\n\n' +
+        'WHAT HAPPENS NEXT IF YOU\'RE INTERESTED:\n' +
+        '1. Take a 30-second look on your phone.\n' +
+        '2. Reply here, call/text me at ' + CONFIG.AGENCY_PHONE + ', or lock in a package at the link above.\n' +
+        '3. Quick 15-minute call to swap in your real photos and edits (2 revision rounds included), then I connect your domain & SSL and take it live.\n\n' +
+        'If you\'re happy with your current setup or not interested, no worries at all—just let me know (or ignore this) and I\'ll take the private draft down.\n\n' +
         'Best,\nJason Woodrow\n624 Siteworks · Appleton, WI · ' + CONFIG.AGENCY_PHONE + '\n' + CONFIG.AGENCY_URL;
 
       const htmlBody = buildHtmlPitchEmail_({
@@ -1620,6 +1626,7 @@ function createDraftsCore() {
         trackedUrl: emailTrackedUrl,
         qrTargetUrl: qrTargetUrl,
         claimUrl: claimUrl,
+        currentSituation: currentSituation,
         improvements: improvements,
         hasInlineScreenshot: Boolean(screenshotBlob),
         hasInlineQr: Boolean(qrBlob)
@@ -1706,9 +1713,31 @@ function captureQrCodeBlob_(previewUrl, bizName) {
   return null;
 }
 
+function describeCurrentWebSituation_(siteIssues, domainStatus) {
+  const domain = String(domainStatus || '').toLowerCase();
+  const issues = String(siteIssues || '').toUpperCase();
+  if (!domain || domain.indexOf('no website') !== -1) {
+    return 'you don\'t have a standalone website linked on Google yet';
+  }
+  if (domain.indexOf('facebook.com') !== -1 || domain.indexOf('fb.com') !== -1 || issues.indexOf('FACEBOOK') !== -1) {
+    return 'your Google listing currently points to Facebook instead of a standalone website';
+  }
+  if (issues.indexOf('NOT SECURE') !== -1 || issues.indexOf('HTTP-ONLY') !== -1 || domain.indexOf('http://') === 0) {
+    return 'your current site is showing a "Not Secure" warning and could use a faster mobile layout';
+  }
+  if (issues.indexOf('MOBILE') !== -1 || issues.indexOf('VIEWPORT') !== -1 || issues.indexOf('ANCIENT') !== -1) {
+    return 'your current website is difficult to navigate on phones and could use a modern refresh';
+  }
+  if (issues.indexOf('BROKEN') !== -1 || issues.indexOf('PARKED') !== -1 || issues.indexOf('EXPIRED') !== -1) {
+    return 'your current website link isn\'t loading properly for local customers';
+  }
+  return 'your current online setup could be working harder to bring in local calls and quotes';
+}
+
 function buildHtmlPitchEmail_(data) {
   const clickUrl = data.trackedUrl || data.previewUrl;
   const qrUrlTarget = data.qrTargetUrl || data.previewUrl;
+  const currentSituation = data.currentSituation || 'your current online setup could be working harder to bring in local calls and quotes';
   const screenshotMarkup = data.hasInlineScreenshot
     ? '<div style="margin: 22px 0 16px 0; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);">' +
         '<a href="' + clickUrl + '" target="_blank" style="display: block; text-decoration: none;">' +
@@ -1721,7 +1750,7 @@ function buildHtmlPitchEmail_(data) {
   const qrImgSrc = data.hasInlineQr ? 'cid:qrPreview' : fallbackQrUrl;
 
   const qrCardMarkup =
-    '<table cellpadding="0" cellspacing="0" border="0" style="margin: 18px 0 24px 0; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; width: 100%; max-width: 520px;">' +
+    '<table cellpadding="0" cellspacing="0" border="0" style="margin: 18px 0 20px 0; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; width: 100%; max-width: 520px;">' +
       '<tr>' +
         '<td style="padding-right: 16px; vertical-align: middle; width: 136px;">' +
           '<a href="' + clickUrl + '" target="_blank" style="display: inline-block; background: #ffffff; padding: 6px; border-radius: 10px; border: 1px solid #e2e8f0;">' +
@@ -1731,38 +1760,50 @@ function buildHtmlPitchEmail_(data) {
         '<td style="vertical-align: middle;">' +
           '<div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #059669; margin-bottom: 4px;">Scan With Your Phone Camera</div>' +
           '<div style="font-size: 15px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">Test the Mobile View in Your Hand</div>' +
-          '<div style="font-size: 13px; color: #475569; line-height: 1.45; margin-bottom: 10px;">Reading this on a computer? Point your phone camera right at this QR code to open <strong>' + data.bizName + '</strong>\'s mobile preview immediately.</div>' +
-          '<a href="' + clickUrl + '" target="_blank" style="display: inline-block; padding: 8px 14px; background-color: #0f172a; color: #ffffff; font-size: 12px; font-weight: 700; text-decoration: none; border-radius: 6px;">Or Click to Open Preview &rarr;</a>' +
+          '<div style="font-size: 13px; color: #475569; line-height: 1.45; margin-bottom: 10px;">Reading this on a computer? Point your phone camera right at this QR code to open <strong>' + data.bizName + '</strong>\'s private mobile mockup immediately.</div>' +
+          '<a href="' + clickUrl + '" target="_blank" style="display: inline-block; padding: 8px 14px; background-color: #0f172a; color: #ffffff; font-size: 12px; font-weight: 700; text-decoration: none; border-radius: 6px;">Open Private Preview &rarr;</a>' +
         '</td>' +
       '</tr>' +
     '</table>';
 
-  let improvementsMarkup = '';
-  if (data.improvements && data.improvements.length > 0) {
-    const listItems = data.improvements.map(function(item) {
-      return '<li style="margin-bottom: 8px;"><strong>' + item.title + ':</strong> ' + item.desc + '</li>';
-    }).join('');
+  const draftStateMarkup =
+    '<div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #0f172a; border-radius: 8px; padding: 14px 16px; margin: 16px 0;">' +
+      '<p style="margin: 0 0 6px 0; font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #0f172a;">Where This Draft Stands Right Now</p>' +
+      '<ul style="margin: 0; padding-left: 18px; color: #334155; font-size: 14px; line-height: 1.55;">' +
+        '<li style="margin-bottom: 5px;"><strong>Private &amp; Unlisted:</strong> This preview is not indexed on Google and not connected to your domain.</li>' +
+        '<li style="margin-bottom: 0;"><strong>Starting Draft:</strong> Some photos and wording are placeholders just to show layout, speed, and mobile fit—if you like the direction, we replace everything with your real photos, logo, and exact services before launch.</li>' +
+      '</ul>' +
+    '</div>';
 
-    improvementsMarkup =
-      '<div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #2563eb; border-radius: 8px; padding: 14px 18px; margin: 18px 0;">' +
-        '<p style="margin: 0 0 8px 0; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #334155;">' +
-          'How simply swapping in this new site helps ' + data.bizName + ':' +
-        '</p>' +
-        '<ul style="margin: 0; padding-left: 18px; color: #1e293b; font-size: 14px; line-height: 1.55;">' +
-          listItems +
-        '</ul>' +
-      '</div>';
-  }
+  const pricingMarkup =
+    '<div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-left: 4px solid #059669; border-radius: 8px; padding: 14px 16px; margin: 16px 0;">' +
+      '<p style="margin: 0 0 6px 0; font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #065f46;">Transparent Flat Pricing (No Contracts or Surprises)</p>' +
+      '<ul style="margin: 0; padding-left: 18px; color: #1e293b; font-size: 14px; line-height: 1.55;">' +
+        '<li style="margin-bottom: 5px;"><strong>Starter — $595 one-time:</strong> Clean 1-page website with click-to-call &amp; quote form.</li>' +
+        '<li style="margin-bottom: 5px;"><strong>Pro — $995 one-time (Most Popular):</strong> Full 4-page site like this mockup (Home, Services, About, Contact) with local SEO.</li>' +
+        '<li style="margin-bottom: 5px;"><strong>Premium — $1,695 one-time:</strong> Expanded custom site + <strong>6 months of hosting &amp; Peace of Mind care included</strong>.</li>' +
+        '<li style="margin-bottom: 5px;"><strong>Optional "Peace of Mind" Care Plan — $89/mo</strong> (or $890/yr): Hosting, SSL security, domain management, and up to 2 updates/month (cancel anytime)—or <strong>$0/mo</strong> if you prefer to self-host.</li>' +
+        '<li style="margin-bottom: 0;"><strong>Optional On-Site Photo, Video &amp; Drone Add-On — +$495 one-time:</strong> Need real jobsite, crew, or equipment visuals? I can shoot fresh local photos, video &amp; aerial drone footage for your site.</li>' +
+      '</ul>' +
+      '<p style="margin: 10px 0 0 0; font-size: 13.5px; color: #334155;">Full package details &amp; terms: <a href="' + data.claimUrl + '" style="color: #2563eb; font-weight: 700; text-decoration: underline;">View Packages &amp; Claim Portal &rarr;</a></p>' +
+    '</div>';
 
   return (
     '<div style="font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; color: #0f172a; max-width: 620px; line-height: 1.55; font-size: 15px;">' +
       '<p style="margin-top: 0;">Hi <strong>' + data.bizName + '</strong> team,</p>' +
-      '<p>I\'m Jason Woodrow, and I run a small local studio right here in Appleton (<strong>624 Siteworks</strong>)—not an out-of-state marketing agency.</p>' +
-      '<p>While looking at local Fox Valley businesses, I noticed <strong>' + data.bizName + '</strong> has a strong reputation, but your current web setup is leaving local leads on the table. So I went ahead and built a live working preview of a new site for you:</p>' +
+      '<p>I\'m Jason Woodrow—I run a small local web studio right here in Appleton (<strong>624 Siteworks</strong>), not an out-of-state marketing agency.</p>' +
+      '<p>I came across <strong>' + data.bizName + '</strong> and saw your strong local reputation, but noticed ' + currentSituation + '. I went ahead and put together a private starting mockup so you can see what a fast, modern site could look like for you:</p>' +
       screenshotMarkup +
       qrCardMarkup +
-      improvementsMarkup +
-      '<p><strong>Zero obligation:</strong> I already built the draft. If you want to put it on your domain, my flat options are <a href="' + data.claimUrl + '" style="color: #2563eb; font-weight: 700;">right here</a>, or just call/text my cell at <a href="tel:9202345633" style="color: #2563eb; font-weight: 700;">' + CONFIG.AGENCY_PHONE + '</a>.</p>' +
+      draftStateMarkup +
+      pricingMarkup +
+      '<p style="margin: 0 0 8px 0; font-weight: 800; color: #0f172a;">What happens next if you\'re interested:</p>' +
+      '<ol style="margin: 0 0 14px 0; padding-left: 20px; color: #1e293b; font-size: 14.5px; line-height: 1.6;">' +
+        '<li style="margin-bottom: 4px;">Take a 30-second look on your phone and see if you like the direction.</li>' +
+        '<li style="margin-bottom: 4px;">Reply to this email, call/text me directly at <a href="tel:9202345633" style="color: #2563eb; font-weight: 700;">' + CONFIG.AGENCY_PHONE + '</a>, or lock in a package at the link above.</li>' +
+        '<li style="margin-bottom: 0;">We hop on a quick 15-minute call to swap in your real photos, logo, and edits (2 revision rounds included), then I connect your domain &amp; SSL and take it live—zero tech headaches on your end.</li>' +
+      '</ol>' +
+      '<p style="color: #52525b; font-size: 14px;">If you\'re happy with your current setup or not interested, no worries at all—just let me know (or ignore this) and I\'ll take the private draft down.</p>' +
       '<p style="margin-top: 20px; margin-bottom: 0;">' +
         'Best,<br/>' +
         '<strong>Jason Woodrow</strong><br/>' +

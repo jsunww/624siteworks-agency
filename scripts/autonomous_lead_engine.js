@@ -979,7 +979,7 @@ async function draftOutreachEmail(lead, previewUrl, branding, researchData) {
   const bizName = lead.businessName;
   const isRealEmail = lead.email && lead.email !== 'No email found' && !lead.email.includes('example.com') && !lead.email.includes('@business.com');
   const recipientEmail = isRealEmail ? lead.email : 'hello@624siteworks.com';
-  const baseSubject = 'Appleton-based web designer here – I built a better-ranking site concept for you.';
+  const baseSubject = `Quick website mockup for ${bizName} (Appleton local)`;
   const subject = isRealEmail
     ? baseSubject
     : `[NO EMAIL FOUND - PITCH READY: ${bizName}] ${baseSubject}`;

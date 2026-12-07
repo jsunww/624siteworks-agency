@@ -4907,21 +4907,39 @@ Sitemap: https://${slug}.pages.dev/sitemap.xml
     };
   }
 
+  function describeCurrentWebSituation(lead) {
+    const domain = String(lead?.domainStatus || '').toLowerCase();
+    const issues = String(lead?.siteIssues || '').toUpperCase();
+    if (!domain || domain.includes('no website')) {
+      return 'you don\'t have a standalone website linked on Google yet';
+    }
+    if (domain.includes('facebook.com') || domain.includes('fb.com') || issues.includes('FACEBOOK')) {
+      return 'your Google listing currently points to Facebook instead of a standalone website';
+    }
+    if (issues.includes('NOT SECURE') || issues.includes('HTTP-ONLY') || domain.startsWith('http://')) {
+      return 'your current site is showing a "Not Secure" warning and could use a faster mobile layout';
+    }
+    if (issues.includes('MOBILE') || issues.includes('VIEWPORT') || issues.includes('ANCIENT')) {
+      return 'your current website is difficult to navigate on phones and could use a modern refresh';
+    }
+    if (issues.includes('BROKEN') || issues.includes('PARKED') || issues.includes('EXPIRED')) {
+      return 'your current website link isn\'t loading properly for local customers';
+    }
+    return 'your current online setup could be working harder to bring in local calls and quotes';
+  }
+
   function generatePitchEmailMarkup(lead, previewUrl, branding) {
     const bizName = lead.businessName;
-    const rawCitySource = lead.serviceArea
-      ? lead.serviceArea.replace(/\(.*$/g, '').split(',')[0].trim()
-      : (branding?.city || 'Fox Valley');
-    const cityLabel = (rawCitySource || 'Fox Valley').replace(/\bfox\s+valley\b/gi, 'Fox Valley');
     const contactGreeting = lead.contactName ? `Hi ${escapeHtml(lead.contactName.split(' ')[0])},` : `Hi ${escapeHtml(bizName)} team,`;
     const claimUrl = `${claimBaseUrl}?business=${encodeURIComponent(bizName)}&preview=${encodeURIComponent(previewUrl)}`;
     const slugForPitch = sanitizeSlug(bizName);
     const trackedEmailUrl = `${previewUrl}${previewUrl.includes('?') ? '&' : '?'}utm_source=pitch&utm_medium=email&utm_campaign=${encodeURIComponent(slugForPitch)}`;
     const trackedQrUrl = `${previewUrl}${previewUrl.includes('?') ? '&' : '?'}src=qr`;
     const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=8&data=${encodeURIComponent(trackedQrUrl)}`;
+    const currentSituation = describeCurrentWebSituation(lead);
 
     const qrBlockHtml = `
-      <table cellpadding="0" cellspacing="0" border="0" style="margin: 18px 0 20px 0; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; max-width: 480px; width: 100%;">
+      <table cellpadding="0" cellspacing="0" border="0" style="margin: 18px 0 20px 0; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; max-width: 500px; width: 100%;">
         <tr>
           <td style="padding-right: 16px; vertical-align: middle; width: 130px;">
             <a href="${escapeHtml(trackedEmailUrl)}" target="_blank" style="display: inline-block; background: #ffffff; padding: 6px; border-radius: 10px; border: 1px solid #e2e8f0; text-decoration: none;">
@@ -4931,8 +4949,8 @@ Sitemap: https://${slug}.pages.dev/sitemap.xml
           <td style="vertical-align: middle; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
             <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #059669; margin-bottom: 4px;">Scan With Your Phone</div>
             <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">See how ${escapeHtml(bizName)} looks on mobile</div>
-            <div style="font-size: 12.5px; color: #475569; line-height: 1.45; margin-bottom: 10px;">Point your phone's camera at this QR code to open the live mobile preview right in your hand.</div>
-            <a href="${escapeHtml(trackedEmailUrl)}" target="_blank" style="display: inline-block; padding: 8px 14px; background-color: #0f172a; color: #ffffff; font-size: 12px; font-weight: 700; text-decoration: none; border-radius: 6px;">Open Live Preview &rarr;</a>
+            <div style="font-size: 12.5px; color: #475569; line-height: 1.45; margin-bottom: 10px;">Point your phone's camera at this QR code to open the private mobile mockup right in your hand.</div>
+            <a href="${escapeHtml(trackedEmailUrl)}" target="_blank" style="display: inline-block; padding: 8px 14px; background-color: #0f172a; color: #ffffff; font-size: 12px; font-weight: 700; text-decoration: none; border-radius: 6px;">Open Private Preview &rarr;</a>
           </td>
         </tr>
       </table>
@@ -4943,25 +4961,47 @@ Sitemap: https://${slug}.pages.dev/sitemap.xml
         <p style="margin: 0 0 14px 0; line-height: 1.6; color: #18181b; font-size: 15px;">${contactGreeting}</p>
 
         <p style="margin: 0 0 14px 0; line-height: 1.6; color: #18181b; font-size: 15px;">
-          I'm Jason Woodrow, and I run a small local studio right here in Appleton (624 Siteworks)—not an out-of-state marketing agency.
+          I'm Jason Woodrow—I run a small local web studio right here in Appleton (<strong>624 Siteworks</strong>), not an out-of-state marketing agency.
         </p>
 
         <p style="margin: 0 0 14px 0; line-height: 1.6; color: #18181b; font-size: 15px;">
-          While looking at local Fox Valley businesses, I noticed ${escapeHtml(bizName)} has a great reputation, but your current web setup is leaving local leads on the table. So I went ahead and built a live working preview of a new site for you:<br/>
+          I came across <strong>${escapeHtml(bizName)}</strong> and saw your strong local reputation, but noticed ${escapeHtml(currentSituation)}. I went ahead and put together a private starting mockup so you can see what a fast, modern site could look like for you:<br/>
           <a href="${escapeHtml(trackedEmailUrl)}" target="_blank" style="color: #2563eb; font-weight: 700; text-decoration: underline;">${escapeHtml(previewUrl)}</a>
         </p>
 
         ${qrBlockHtml}
 
-        <p style="margin: 0 0 14px 0; line-height: 1.6; color: #18181b; font-size: 15px;">
-          Simply swapping in this new site helps your business right away:<br/>
-          • <strong>Instant Page Speed &amp; Mobile Fit:</strong> Loads in under 1 second on phones so customers don't bounce back to Google.<br/>
-          • <strong>Stronger Local SEO:</strong> Built with ${escapeHtml(cityLabel)} search structure so you rank higher when homeowners search for your services.<br/>
-          • <strong>More Calls &amp; Quotes:</strong> One-tap click-to-call buttons and fast estimate forms that turn visitors into booked jobs.
-        </p>
+        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #0f172a; border-radius: 8px; padding: 14px 16px; margin: 16px 0;">
+          <p style="margin: 0 0 6px 0; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #0f172a;">Where This Draft Stands Right Now</p>
+          <ul style="margin: 0; padding-left: 18px; color: #334155; font-size: 14px; line-height: 1.55;">
+            <li style="margin-bottom: 5px;"><strong>Private &amp; Unlisted:</strong> This preview is not indexed on Google and not connected to your domain.</li>
+            <li style="margin-bottom: 0;"><strong>Starting Draft:</strong> Some photos and wording are placeholders just to show layout, speed, and mobile fit—if you like the direction, we replace everything with your real photos, logo, and exact services before launch.</li>
+          </ul>
+        </div>
 
-        <p style="margin: 0 0 14px 0; line-height: 1.6; color: #18181b; font-size: 15px;">
-          Zero obligation—I already built the draft. If you want to put it on your domain, my flat options are at <a href="${claimUrl}" target="_blank" style="color: #2563eb; font-weight: 700; text-decoration: underline;">${claimUrl}</a>, or just call/text my cell at (920) 234-5633.
+        <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-left: 4px solid #059669; border-radius: 8px; padding: 14px 16px; margin: 16px 0;">
+          <p style="margin: 0 0 6px 0; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #065f46;">Transparent Flat Pricing (No Contracts or Surprises)</p>
+          <ul style="margin: 0; padding-left: 18px; color: #1e293b; font-size: 14px; line-height: 1.55;">
+            <li style="margin-bottom: 5px;"><strong>Starter — $595 one-time:</strong> Clean 1-page website with click-to-call &amp; quote form.</li>
+            <li style="margin-bottom: 5px;"><strong>Pro — $995 one-time (Most Popular):</strong> Full 4-page site like this mockup (Home, Services, About, Contact) with local SEO.</li>
+            <li style="margin-bottom: 5px;"><strong>Premium — $1,695 one-time:</strong> Expanded custom site + <strong>6 months of hosting &amp; Peace of Mind care included</strong>.</li>
+            <li style="margin-bottom: 5px;"><strong>Optional "Peace of Mind" Care Plan — $89/mo</strong> (or $890/yr): Hosting, SSL security, domain management, and up to 2 updates/month (cancel anytime)—or <strong>$0/mo</strong> if you prefer to self-host.</li>
+            <li style="margin-bottom: 0;"><strong>Optional On-Site Photo, Video &amp; Drone Add-On — +$495 one-time:</strong> Need real jobsite, crew, or equipment visuals? I can shoot fresh local photos, video &amp; aerial drone footage for your site.</li>
+          </ul>
+          <p style="margin: 10px 0 0 0; font-size: 13.5px; color: #334155;">
+            Full package details &amp; terms: <a href="${claimUrl}" target="_blank" style="color: #2563eb; font-weight: 700; text-decoration: underline;">View Packages &amp; Claim Portal &rarr;</a>
+          </p>
+        </div>
+
+        <p style="margin: 0 0 8px 0; font-weight: 800; color: #0f172a; font-size: 14.5px;">What happens next if you're interested:</p>
+        <ol style="margin: 0 0 14px 0; padding-left: 20px; color: #18181b; font-size: 14.5px; line-height: 1.6;">
+          <li style="margin-bottom: 4px;">Take a 30-second look on your phone and see if you like the direction.</li>
+          <li style="margin-bottom: 4px;">Reply to this email, call/text me directly at <strong>(920) 234-5633</strong>, or choose your package at the link above.</li>
+          <li style="margin-bottom: 0;">We hop on a quick 15-minute call to swap in your real photos, logo, and edits (2 revision rounds included), then I connect your domain &amp; SSL and take it live—zero tech headaches on your end.</li>
+        </ol>
+
+        <p style="margin: 0 0 14px 0; line-height: 1.6; color: #52525b; font-size: 14px;">
+          If you're happy with your current setup or not interested, no worries at all—just let me know (or ignore this) and I'll take the private draft down.
         </p>
 
         <p style="margin: 20px 0 0 0; line-height: 1.6; color: #18181b; font-size: 15px;">
