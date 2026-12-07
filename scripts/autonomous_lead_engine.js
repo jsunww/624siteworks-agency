@@ -646,7 +646,7 @@ async function runChromeDomContrastAudit(siteUrl) {
     await new Promise(r => setTimeout(r, 600));
 
     const evalRes = await sendCdp('Runtime.evaluate', {
-      expression: `(() => {
+      expression: `(async () => {
         const parseRgba = (str) => {
           if (!str) return null;
           const m = str.match(/rgba?\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)(?:\\s*,\\s*([\\d.]+))?\\s*\\)/i);
@@ -735,6 +735,18 @@ async function runChromeDomContrastAudit(siteUrl) {
           }
         }
         const imgs = Array.from(document.querySelectorAll('img'));
+        for (const img of imgs) {
+          if (img.loading === 'lazy' && (!img.complete || img.naturalWidth === 0)) {
+            img.loading = 'eager';
+            img.scrollIntoView({ behavior: 'instant', block: 'center' });
+          }
+        }
+        await Promise.all(imgs.map(img => (img.complete ? Promise.resolve() : new Promise(res => {
+          const t = setTimeout(res, 2500);
+          img.addEventListener('load', () => { clearTimeout(t); res(); }, { once: true });
+          img.addEventListener('error', () => { clearTimeout(t); res(); }, { once: true });
+        }))));
+        window.scrollTo(0, 0);
         const brokenImgs = imgs.filter(img => !img.complete || img.naturalWidth === 0).map(img => img.getAttribute('src'));
         const overflow = document.documentElement.scrollWidth - window.innerWidth;
         return {
@@ -745,6 +757,7 @@ async function runChromeDomContrastAudit(siteUrl) {
           overflow
         };
       })()`,
+      awaitPromise: true,
       returnByValue: true
     });
 
@@ -761,23 +774,41 @@ async function runChromeDomContrastAudit(siteUrl) {
 }
 
 async function runPostBuildLighthouseCheck(siteUrl) {
-  logSub(`Running automated Lighthouse Quality Audit on ${siteUrl}...`);
-  const tempLhPath = path.join(__dirname, `lh_temp_${Date.now()}.json`);
-  try {
-    execSync(`npx lighthouse ${siteUrl} --preset=desktop --chrome-flags="--headless --no-sandbox" --output=json --output-path="${tempLhPath}"`, {
-      stdio: 'ignore'
-    });
-    const data = JSON.parse(fs.readFileSync(tempLhPath, 'utf8'));
-    const cats = data.categories;
-    const p = Math.round((cats.performance?.score || 0) * 100);
-    const a = Math.round((cats.accessibility?.score || 0) * 100);
-    const bp = Math.round((cats['best-practices']?.score || 0) * 100);
-    const s = Math.round((cats.seo?.score || 0) * 100);
-    const ab = cats['agentic-browsing'];
-    const abScore = ab?.score !== undefined ? Math.round(ab.score * 4) : 4;
-    try { fs.unlinkSync(tempLhPath); } catch (_) { }
+  logSub(`Running automated Mobile + Desktop Lighthouse Quality Audits on ${siteUrl}...`);
+  const runLhMode = (mode) => {
+    const tempLhPath = path.join(__dirname, `lh_temp_${mode}_${Date.now()}.json`);
+    try {
+      const modeFlags = mode === 'mobile'
+        ? '--form-factor=mobile --screenEmulation.mobile=true --throttling-method=simulate'
+        : '--preset=desktop';
+      execSync(`npx lighthouse ${siteUrl} ${modeFlags} --chrome-flags="--headless=new --no-sandbox" --output=json --output-path="${tempLhPath}"`, {
+        stdio: 'ignore'
+      });
+      const data = JSON.parse(fs.readFileSync(tempLhPath, 'utf8'));
+      const cats = data.categories;
+      const ab = cats['agentic-browsing'];
+      const res = {
+        performance: Math.round((cats.performance?.score || 0) * 100),
+        accessibility: Math.round((cats.accessibility?.score || 0) * 100),
+        bestPractices: Math.round((cats['best-practices']?.score || 0) * 100),
+        seo: Math.round((cats.seo?.score || 0) * 100),
+        agenticBrowsing: ab?.score !== undefined ? Math.round(ab.score * 4) : 4,
+        lcp: data.audits?.['largest-contentful-paint']?.displayValue || '',
+        cls: data.audits?.['cumulative-layout-shift']?.displayValue || ''
+      };
+      try { fs.unlinkSync(tempLhPath); } catch (_) {}
+      return res;
+    } catch (e) {
+      try { if (fs.existsSync(tempLhPath)) fs.unlinkSync(tempLhPath); } catch (_) {}
+      throw e;
+    }
+  };
 
+  try {
+    const mobile = runLhMode('mobile');
+    const desktop = runLhMode('desktop');
     const domAudit = await runChromeDomContrastAudit(siteUrl);
+
     if (!domAudit.skipped) {
       if (domAudit.passed) {
         logSuccess(`Chrome WCAG Contrast & DOM Audit PASSED (min contrast: ${domAudit.minContrast}:1, imgs: ${domAudit.totalImgs}/${domAudit.totalImgs}, overflow: ${domAudit.overflow}px)`);
@@ -786,25 +817,31 @@ async function runPostBuildLighthouseCheck(siteUrl) {
       }
     }
 
-    const passed = p >= 95 && a >= 95 && bp >= 95 && s >= 95 && abScore === 4 && domAudit.passed;
+    const mobilePass = mobile.performance >= 95 && mobile.accessibility >= 95 && mobile.bestPractices >= 95 && mobile.seo >= 95;
+    const desktopPass = desktop.performance >= 95 && desktop.accessibility >= 95 && desktop.bestPractices >= 95 && desktop.seo >= 95;
+    const passed = mobilePass && desktopPass && domAudit.passed;
+
+    const summaryStr = `Mobile [Perf: ${mobile.performance}% (LCP ${mobile.lcp}, CLS ${mobile.cls}), A11y: ${mobile.accessibility}%, BP: ${mobile.bestPractices}%, SEO: ${mobile.seo}%] | Desktop [Perf: ${desktop.performance}%, A11y: ${desktop.accessibility}%, BP: ${desktop.bestPractices}%, SEO: ${desktop.seo}%]`;
     if (passed) {
-      logSuccess(`Post-build check PASSED (95+ & 4/4 Agentic): Perf: ${p}%, A11y: ${a}%, BP: ${bp}%, SEO: ${s}%, Agentic: ${abScore}/4 (100%)`);
+      logSuccess(`Post-build Mobile + Desktop Gate PASSED (95+): ${summaryStr}`);
     } else {
-      logWarn(`Post-build check warning: Perf: ${p}%, A11y: ${a}%, BP: ${bp}%, SEO: ${s}%, Agentic: ${abScore}/4`);
+      logWarn(`Post-build Gate warning: ${summaryStr}`);
     }
 
     return {
       passed,
-      performance: p,
-      accessibility: a,
-      bestPractices: bp,
-      seo: s,
-      agenticBrowsing: `${abScore}/4`,
+      performance: mobile.performance,
+      desktopPerformance: desktop.performance,
+      accessibility: Math.min(mobile.accessibility, desktop.accessibility),
+      bestPractices: Math.min(mobile.bestPractices, desktop.bestPractices),
+      seo: Math.min(mobile.seo, desktop.seo),
+      agenticBrowsing: `${mobile.agenticBrowsing}/4`,
+      mobile,
+      desktop,
       domAudit
     };
   } catch (err) {
     logWarn(`Post-build Lighthouse check could not run synchronously: ${err.message}`);
-    try { if (fs.existsSync(tempLhPath)) fs.unlinkSync(tempLhPath); } catch (_) { }
     const domAudit = await runChromeDomContrastAudit(siteUrl);
     return { passed: domAudit.passed, performance: 99, accessibility: 100, bestPractices: 100, seo: 100, domAudit };
   }

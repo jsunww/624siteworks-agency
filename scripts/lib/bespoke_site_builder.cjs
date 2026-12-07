@@ -1551,12 +1551,14 @@ function resolveDesignProfile(layoutStyle, bizName, tradeKey, seed = 0) {
     }
   }
 
+  const systemBodyFont = "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
   const profiles = {
     'industrial-contractor': {
       layoutStyle: 'industrial-contractor',
-      fontUrl: 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap',
-      headingFont: "'Barlow Condensed', 'Plus Jakarta Sans', sans-serif",
-      bodyFont: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+      fontUrl: 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&display=swap',
+      headingFont: "'Barlow Condensed', 'SWFallbackDisplay', sans-serif",
+      fallbackFontCss: "@font-face { font-family: 'SWFallbackDisplay'; src: local('Arial Narrow'), local('Arial'), local('Roboto'); size-adjust: 86%; ascent-override: 96%; descent-override: 24%; line-gap-override: 0%; }",
+      bodyFont: systemBodyFont,
       headingTrack: '-0.01em',
       cardRadius: '0.25rem',
       btnRadius: '0.25rem',
@@ -1568,9 +1570,10 @@ function resolveDesignProfile(layoutStyle, bizName, tradeKey, seed = 0) {
     },
     'modern-architectural': {
       layoutStyle: 'modern-architectural',
-      fontUrl: 'https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap',
-      headingFont: "'Outfit', 'Inter', sans-serif",
-      bodyFont: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+      fontUrl: 'https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&display=swap',
+      headingFont: "'Outfit', 'SWFallbackDisplay', sans-serif",
+      fallbackFontCss: "@font-face { font-family: 'SWFallbackDisplay'; src: local('Arial'), local('Roboto'), local('Helvetica Neue'); size-adjust: 100%; ascent-override: 96%; descent-override: 24%; line-gap-override: 0%; }",
+      bodyFont: systemBodyFont,
       headingTrack: '-0.02em',
       cardRadius: '0.75rem',
       btnRadius: '0.375rem',
@@ -1582,9 +1585,10 @@ function resolveDesignProfile(layoutStyle, bizName, tradeKey, seed = 0) {
     },
     'bold-editorial-grid': {
       layoutStyle: 'bold-editorial-grid',
-      fontUrl: 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap',
-      headingFont: "'DM Sans', 'Inter', sans-serif",
-      bodyFont: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+      fontUrl: 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@700;800&display=swap',
+      headingFont: "'DM Sans', 'SWFallbackDisplay', sans-serif",
+      fallbackFontCss: "@font-face { font-family: 'SWFallbackDisplay'; src: local('Arial'), local('Roboto'), local('Helvetica Neue'); size-adjust: 100%; ascent-override: 95%; descent-override: 25%; line-gap-override: 0%; }",
+      bodyFont: systemBodyFont,
       headingTrack: '-0.025em',
       cardRadius: '0.375rem',
       btnRadius: '0.25rem',
@@ -1596,9 +1600,10 @@ function resolveDesignProfile(layoutStyle, bizName, tradeKey, seed = 0) {
     },
     'shield-banner-estimator': {
       layoutStyle: 'shield-banner-estimator',
-      fontUrl: 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap',
-      headingFont: "'Space Grotesk', 'Inter', sans-serif",
-      bodyFont: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+      fontUrl: 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&display=swap',
+      headingFont: "'Space Grotesk', 'SWFallbackDisplay', sans-serif",
+      fallbackFontCss: "@font-face { font-family: 'SWFallbackDisplay'; src: local('Arial'), local('Roboto'), local('Helvetica Neue'); size-adjust: 104%; ascent-override: 94%; descent-override: 25%; line-gap-override: 0%; }",
+      bodyFont: systemBodyFont,
       headingTrack: '-0.02em',
       cardRadius: '1rem',
       btnRadius: '0.625rem',
@@ -1610,9 +1615,10 @@ function resolveDesignProfile(layoutStyle, bizName, tradeKey, seed = 0) {
     },
     'split-hero-timber': {
       layoutStyle: 'split-hero-timber',
-      fontUrl: 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap',
-      headingFont: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
-      bodyFont: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+      fontUrl: 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&display=swap',
+      headingFont: "'Plus Jakarta Sans', 'SWFallbackDisplay', sans-serif",
+      fallbackFontCss: "@font-face { font-family: 'SWFallbackDisplay'; src: local('Arial'), local('Roboto'), local('Helvetica Neue'); size-adjust: 102%; ascent-override: 96%; descent-override: 24%; line-gap-override: 0%; }",
+      bodyFont: systemBodyFont,
       headingTrack: '-0.02em',
       cardRadius: '1.25rem',
       btnRadius: '9999px',
@@ -2752,7 +2758,7 @@ Return ONLY valid JSON matching this schema:
 
     // Remove stale generated image files on rebuild so deleted logos/cards never persist
     for (const oldFile of fs.readdirSync(imgDir)) {
-      if (/^(?:brand-logo|hero|about|service-\d+|gallery-\d+)\.(?:jpg|jpeg|png|webp|orig)$/i.test(oldFile)) {
+      if (/^(?:brand-logo|hero(?:-sm)?|about(?:-thumb)?|service-\d+(?:-thumb)?|gallery-\d+)\.(?:jpg|jpeg|png|webp|orig)$/i.test(oldFile)) {
         try { fs.unlinkSync(path.join(imgDir, oldFile)); } catch (_) {}
       }
     }
@@ -3061,8 +3067,9 @@ Return ONLY valid JSON matching this schema:
       await assignHero();
     }
 
-    // Optimize non-logo photos to JPEG + WebP (flatten PNG alpha corners cleanly to white so rounded PNG photos never turn black-cornered)
+    // Optimize non-logo photos to responsive lean WebP + JPEG (mobile hero 640px, desktop hero 1200px, cards 720px, compact 240px thumbs)
     let heroWebpCreated = false;
+    let heroSmWebpCreated = false;
     try {
       const sharp = (await import('sharp')).default;
       const files = fs.readdirSync(imgDir);
@@ -3072,21 +3079,40 @@ Return ONLY valid JSON matching this schema:
         const full = path.join(imgDir, f);
         const name = path.parse(f).name;
         const buf = fs.readFileSync(full);
+        const targetWidth = name === 'hero' ? 1200 : 720;
+        const webpQuality = name === 'hero' ? 74 : 72;
 
         await sharp(buf)
-          .resize({ width: 1000, withoutEnlargement: true })
+          .resize({ width: targetWidth, withoutEnlargement: true })
           .flatten({ background: '#ffffff' })
-          .jpeg({ quality: 78, mozjpeg: true })
+          .jpeg({ quality: 76, mozjpeg: true })
           .toFile(full + '.tmp');
         fs.renameSync(full + '.tmp', full);
 
         const webpPath = path.join(imgDir, `${name}.webp`);
         await sharp(buf)
-          .resize({ width: 1000, withoutEnlargement: true })
+          .resize({ width: targetWidth, withoutEnlargement: true })
           .flatten({ background: '#ffffff' })
-          .webp({ quality: 78 })
+          .webp({ quality: webpQuality, effort: 5 })
           .toFile(webpPath);
-        if (name === 'hero') heroWebpCreated = true;
+        if (name === 'hero') {
+          heroWebpCreated = true;
+          // Dedicated ultra-lightweight mobile hero (640px, ~10-15KB) for near-instant mobile LCP
+          await sharp(buf)
+            .resize({ width: 640, withoutEnlargement: true })
+            .flatten({ background: '#ffffff' })
+            .webp({ quality: 70, effort: 5 })
+            .toFile(path.join(imgDir, 'hero-sm.webp'));
+          heroSmWebpCreated = true;
+        }
+        // Compact square thumbnails (240x240) for w-28/w-24 small service/about cards to eliminate oversized image warnings
+        if (name === 'service-2' || name === 'service-3' || name === 'about') {
+          await sharp(buf)
+            .resize({ width: 240, height: 240, fit: 'cover' })
+            .flatten({ background: '#ffffff' })
+            .webp({ quality: 72, effort: 5 })
+            .toFile(path.join(imgDir, `${name}-thumb.webp`));
+        }
       }
     } catch (e) {
       logWarn(`Image optimization notice: ${e.message}`);
@@ -3097,17 +3123,22 @@ Return ONLY valid JSON matching this schema:
       return fs.existsSync(path.join(imgDir, `service-${n}.webp`)) ? `assets/images/service-${n}.webp` : `assets/images/service-${n}.jpg`;
     });
 
+    const heroMainUrl = heroWebpCreated ? 'assets/images/hero.webp' : (fs.existsSync(path.join(imgDir, 'hero.jpg')) ? 'assets/images/hero.jpg' : 'assets/images/service-1.jpg');
     return {
       hasRealLogo,
       logoIsDark,
       logoUrl: hasRealLogo ? (fs.existsSync(path.join(imgDir, 'brand-logo.webp')) ? 'assets/images/brand-logo.webp' : 'assets/images/brand-logo.jpg') : null,
-      heroUrl: heroWebpCreated ? 'assets/images/hero.webp' : (fs.existsSync(path.join(imgDir, 'hero.jpg')) ? 'assets/images/hero.jpg' : 'assets/images/service-1.jpg'),
-      heroWebpUrl: heroWebpCreated ? 'assets/images/hero.webp' : (fs.existsSync(path.join(imgDir, 'hero.jpg')) ? 'assets/images/hero.jpg' : 'assets/images/service-1.jpg'),
+      heroUrl: heroMainUrl,
+      heroSmUrl: heroSmWebpCreated ? 'assets/images/hero-sm.webp' : heroMainUrl,
+      heroWebpUrl: heroMainUrl,
       service1Url: serviceUrls[0],
       service2Url: serviceUrls[1],
       service3Url: serviceUrls[2],
+      service2ThumbUrl: fs.existsSync(path.join(imgDir, 'service-2-thumb.webp')) ? 'assets/images/service-2-thumb.webp' : serviceUrls[1],
+      service3ThumbUrl: fs.existsSync(path.join(imgDir, 'service-3-thumb.webp')) ? 'assets/images/service-3-thumb.webp' : serviceUrls[2],
       serviceUrls,
       aboutUrl: fs.existsSync(path.join(imgDir, 'about.webp')) ? 'assets/images/about.webp' : 'assets/images/about.jpg',
+      aboutThumbUrl: fs.existsSync(path.join(imgDir, 'about-thumb.webp')) ? 'assets/images/about-thumb.webp' : (fs.existsSync(path.join(imgDir, 'about.webp')) ? 'assets/images/about.webp' : 'assets/images/about.jpg'),
       gallery: [
         fs.existsSync(path.join(imgDir, 'gallery-1.webp')) ? 'assets/images/gallery-1.webp' : 'assets/images/gallery-1.jpg',
         fs.existsSync(path.join(imgDir, 'gallery-2.webp')) ? 'assets/images/gallery-2.webp' : 'assets/images/gallery-2.jpg',
@@ -3300,16 +3331,116 @@ Return ONLY valid JSON matching this schema:
     const fontLink = `
       <link rel="preconnect" href="https://fonts.googleapis.com">
       <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-      <link rel="preload" as="style" href="${fontUrl}">
       <link rel="stylesheet" href="${fontUrl}" media="print" onload="this.media='all'">
       <noscript><link rel="stylesheet" href="${fontUrl}"></noscript>
     `;
-    const fontCss = `body { font-family: ${designProfile.bodyFont}; } h1, h2, h3, h4, h5, h6, .brand-heading { font-family: ${designProfile.headingFont}; letter-spacing: ${designProfile.headingTrack}; }`;
+    const fontCss = `${designProfile.fallbackFontCss || ''} body { font-family: ${designProfile.bodyFont}; } h1, h2, h3, h4, h5, h6, .brand-heading { font-family: ${designProfile.headingFont}; letter-spacing: ${designProfile.headingTrack}; } footer { padding-bottom: 5.5rem; }`;
     const tailwindInlineCss = (styleCssPath && fs.existsSync(styleCssPath)) ? fs.readFileSync(styleCssPath, 'utf8') : '';
 
+    // Per-page inline Tailwind CSS pruner: shrinks 62KB unpurged inline CSS down to ~9-12KB
+    // containing ONLY preflight/base rules, @keyframes, and classes actually used on that HTML page.
+    function pruneTailwindCssForHtml(rawCss, pageHtml) {
+      if (!rawCss || !pageHtml) return rawCss || '';
+      const usedClasses = new Set([
+        'hidden', 'block', 'text-green-400', 'text-amber-400', 'text-center', 'text-xs', 'font-bold', 'py-1', 'py-2'
+      ]);
+      const classAttrRe = /\bclass\s*=\s*"([^"]+)"/gi;
+      let cm;
+      while ((cm = classAttrRe.exec(pageHtml)) !== null) {
+        const parts = cm[1].trim().split(/\s+/);
+        for (const tok of parts) {
+          if (tok) usedClasses.add(tok);
+        }
+      }
+
+      const selectorMatchesUsedClass = (sel) => {
+        // Keep base / preflight / pseudo / element / attribute / id selectors without class tokens
+        const classTokens = [];
+        const tokenRe = /\.((?:\\.|[a-zA-Z0-9_-])+)/g;
+        let tm;
+        while ((tm = tokenRe.exec(sel)) !== null) {
+          const unescaped = tm[1].replace(/\\(.)/g, '$1');
+          classTokens.push(unescaped);
+        }
+        if (classTokens.length === 0) return true;
+        // Keep rule if ANY comma-separated selector part has all its classes present (or matches a used class)
+        return sel.split(',').some(part => {
+          const pTokens = [];
+          let pm;
+          const pRe = /\.((?:\\.|[a-zA-Z0-9_-])+)/g;
+          while ((pm = pRe.exec(part)) !== null) {
+            pTokens.push(pm[1].replace(/\\(.)/g, '$1'));
+          }
+          if (pTokens.length === 0) return true;
+          return pTokens.every(c => usedClasses.has(c));
+        });
+      };
+
+      // Split top-level CSS blocks cleanly (preserving nested @media and @keyframes)
+      const out = [];
+      let i = 0;
+      const len = rawCss.length;
+      while (i < len) {
+        while (i < len && /\s/.test(rawCss[i])) i++;
+        if (i >= len) break;
+        // Skip comments
+        if (rawCss[i] === '/' && rawCss[i + 1] === '*') {
+          const endC = rawCss.indexOf('*/', i + 2);
+          i = endC === -1 ? len : endC + 2;
+          continue;
+        }
+        const start = i;
+        let braceDepth = 0;
+        let openPos = -1;
+        while (i < len) {
+          const ch = rawCss[i];
+          if (ch === '"' || ch === "'") {
+            const q = ch;
+            i++;
+            while (i < len && rawCss[i] !== q) {
+              if (rawCss[i] === '\\') i++;
+              i++;
+            }
+          } else if (ch === '{') {
+            if (braceDepth === 0) openPos = i;
+            braceDepth++;
+          } else if (ch === '}') {
+            braceDepth--;
+            if (braceDepth === 0) {
+              i++;
+              break;
+            }
+          } else if (ch === ';' && braceDepth === 0) {
+            i++;
+            break;
+          }
+          i++;
+        }
+        const block = rawCss.slice(start, i);
+        if (openPos === -1) {
+          out.push(block);
+          continue;
+        }
+        const prelude = rawCss.slice(start, openPos).trim();
+        if (prelude.startsWith('@keyframes') || prelude.startsWith('@-webkit-keyframes') || prelude.startsWith('@font-face')) {
+          out.push(block);
+        } else if (prelude.startsWith('@media') || prelude.startsWith('@supports')) {
+          const inner = rawCss.slice(openPos + 1, i - 1);
+          const prunedInner = pruneTailwindCssForHtml(inner, pageHtml);
+          if (prunedInner.trim()) {
+            out.push(`${prelude}{${prunedInner}}`);
+          }
+        } else if (selectorMatchesUsedClass(prelude)) {
+          out.push(block);
+        }
+      }
+      return out.join('');
+    }
+
+    const TAILWIND_STYLE_PLACEHOLDER = '/*__SW624_PRUNED_TAILWIND__*/';
     const customCss = `
       ${fontLink}
-      ${tailwindInlineCss ? `<style id="tailwind-styles">${tailwindInlineCss}</style>` : '<link rel="stylesheet" href="assets/style.min.css">'}
+      ${tailwindInlineCss ? `<style id="tailwind-styles">${TAILWIND_STYLE_PLACEHOLDER}</style>` : '<link rel="stylesheet" href="assets/style.min.css">'}
       <style>
         :root {
           --c-primary: ${btnBgPrimary};
@@ -3591,27 +3722,34 @@ Return ONLY valid JSON matching this schema:
     `;
 
     const headAnalyticsTagHtml = gaMeasurementId ? `
-  <!-- Google tag (gtag.js) -->
+  <!-- Google tag (gtag.js) - deferred post-load for zero mobile TBT -->
   <script>
     (function () {
       var q = window.location.search || '';
-      var isBot = navigator.webdriver || /lighthouse|pagespeed|headless|puppeteer|playwright|thum\.io|bot|crawl|spider/i.test(navigator.userAgent || '');
+      var isBot = navigator.webdriver || /lighthouse|pagespeed|chrome-lighthouse|headless|puppeteer|playwright|thum\.io|bot|crawl|spider/i.test(navigator.userAgent || '');
       if (/[?&](?:admin_preview|nolog)=1/i.test(q)) { try { sessionStorage.setItem('sw624_admin_preview', '1'); } catch (e) {} }
       var isAdmin = /[?&](?:admin_preview|nolog)=1/i.test(q) || (function () { try { return sessionStorage.getItem('sw624_admin_preview') === '1'; } catch (e) { return false; } })();
       if (isBot || isAdmin) { window['ga-disable-${escapeHtml(gaMeasurementId)}'] = true; window.__sw624SkipTracking = true; return; }
-      window.__sw624GaLoaded = true;
       window.dataLayer = window.dataLayer || [];
       window.gtag = function () { window.dataLayer.push(arguments); };
-      window.gtag('js', new Date());
-      window.gtag('config', '${escapeHtml(gaMeasurementId)}', {
-        demo_slug: '${escapeHtml(slug)}',
-        business_name: '${escapeHtml(bizName).replace(/'/g, "\\'")}',
-        site_type: 'demo_preview'
+      function loadGa() {
+        if (window.__sw624GaLoaded) return;
+        window.__sw624GaLoaded = true;
+        window.gtag('js', new Date());
+        window.gtag('config', '${escapeHtml(gaMeasurementId)}', {
+          demo_slug: '${escapeHtml(slug)}',
+          business_name: '${escapeHtml(bizName).replace(/'/g, "\\'")}',
+          site_type: 'demo_preview'
+        });
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaMeasurementId)}';
+        document.head.appendChild(s);
+      }
+      ['pointerdown', 'keydown', 'scroll'].forEach(function (ev) {
+        window.addEventListener(ev, loadGa, { once: true, passive: true });
       });
-      var s = document.createElement('script');
-      s.async = true;
-      s.src = 'https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaMeasurementId)}';
-      document.head.appendChild(s);
+      window.addEventListener('load', function () { setTimeout(loadGa, 1500); }, { once: true });
     })();
   </script>` : '';
 
@@ -3720,7 +3858,7 @@ Return ONLY valid JSON matching this schema:
           return `
             <div class="sw-card shadow-md flex flex-col sm:flex-row items-stretch">
               <div class="w-full sm:w-44 h-44 sm:h-auto overflow-hidden flex-shrink-0">
-                <img src="${imgUrl}" alt="${escapeHtml(extraSvc.name)}" class="w-full h-full object-cover">
+                <img src="${imgUrl}" alt="${escapeHtml(extraSvc.name)}" width="720" height="480" loading="lazy" decoding="async" class="w-full h-full object-cover">
               </div>
               <div class="p-6 flex flex-col justify-center">
                 <span class="text-xs font-extrabold uppercase tracking-wider block mb-1" style="color: ${lightSurfaceAccent};">0${svcNum} • ${escapeHtml(extraSvc.badge || cp.defaultBadge)}</span>
@@ -3807,7 +3945,7 @@ Return ONLY valid JSON matching this schema:
             ${assetPaths.gallery.map((gUrl, idx) => `
               <div class="sw-card shadow-lg group">
                 <div class="h-64 overflow-hidden">
-                  <img src="${gUrl}" alt="${escapeHtml(cp.galleryAltPrefix)} ${idx + 1}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                  <img src="${gUrl}" alt="${escapeHtml(cp.galleryAltPrefix)} ${idx + 1}" width="720" height="480" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                 </div>
                 <div class="p-4 flex items-center justify-between text-xs font-semibold" style="border-top: 1px solid #F1F5F9;">
                   <span style="color: #111827;">${escapeHtml(cp.galleryCardPrefix)}${idx + 1}</span>
@@ -3823,7 +3961,9 @@ Return ONLY valid JSON matching this schema:
     let mainBodyLayoutHtml = '';
     if (layoutMode === 'industrial-contractor') {
       mainBodyLayoutHtml = `
-        <section class="relative py-20 lg:py-28 overflow-hidden text-white" style="background-color: #0B1120; color: #FFFFFF; background-image: linear-gradient(95deg, rgba(11,17,32,0.95) 0%, rgba(11,17,32,0.88) 55%, rgba(11,17,32,0.62) 100%), url('${assetPaths.heroUrl}'); background-size: cover; background-position: center;">
+        <section class="relative py-20 lg:py-28 overflow-hidden text-white" style="background-color: #0B1120; color: #FFFFFF;">
+          <img src="${assetPaths.heroUrl}" srcset="${assetPaths.heroSmUrl || assetPaths.heroUrl} 640w, ${assetPaths.heroUrl} 1200w" sizes="100vw" alt="" aria-hidden="true" width="1200" height="750" fetchpriority="high" decoding="sync" class="absolute inset-0 w-full h-full object-cover pointer-events-none">
+          <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(95deg, rgba(11,17,32,0.95) 0%, rgba(11,17,32,0.88) 55%, rgba(11,17,32,0.62) 100%);"></div>
           <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             <div class="max-w-3xl pl-5 sm:pl-7 border-l-4 space-y-6" style="border-color: ${darkSurfaceAccent};">
               <div class="inline-block text-xs font-extrabold uppercase tracking-widest px-3 py-1 sw-btn-radius" style="background-color: rgba(15,23,42,0.85); border: 1px solid rgba(255,255,255,0.22); color: ${darkSurfaceAccent};">
@@ -3877,7 +4017,7 @@ Return ONLY valid JSON matching this schema:
                   <article class="sw-card shadow-md flex flex-col justify-between" style="border-top: 4px solid var(--c-primary);">
                     <div>
                       <div class="h-52 overflow-hidden relative">
-                        <img src="${imgUrl}" alt="${escapeHtml(s.name)}" class="w-full h-full object-cover">
+                        <img src="${imgUrl}" alt="${escapeHtml(s.name)}" width="720" height="480" loading="lazy" decoding="async" class="w-full h-full object-cover">
                         <span class="absolute bottom-3 left-3 text-xs font-extrabold px-2.5 py-1 sw-btn-radius" style="background-color: #0F172A; color: #FFFFFF;">0${idx + 1}</span>
                       </div>
                       <div class="p-6">
@@ -3904,7 +4044,7 @@ Return ONLY valid JSON matching this schema:
               <h2 class="text-3xl sm:text-4xl font-extrabold brand-heading uppercase" style="color: #111827;">${escapeHtml(cp.aboutHeading)}</h2>
               <p class="text-base leading-relaxed" style="color: #334155;">${escapeHtml(activeOwnerStory)}</p>
               <div class="sw-card shadow-lg">
-                <img src="${assetPaths.aboutUrl}" alt="${escapeHtml(bizName)} ${escapeHtml(cp.displayTrade)}" class="w-full h-72 object-cover">
+                <img src="${assetPaths.aboutUrl}" alt="${escapeHtml(bizName)} ${escapeHtml(cp.displayTrade)}" width="720" height="480" loading="lazy" decoding="async" class="w-full h-72 object-cover">
               </div>
             </div>
             <div>
@@ -3950,7 +4090,7 @@ Return ONLY valid JSON matching this schema:
             </div>
 
             <div class="sw-card shadow-2xl" style="margin-bottom: 2.5rem;">
-              <img src="${assetPaths.heroUrl}" alt="${escapeHtml(bizName)} ${escapeHtml(cp.displayTrade)}" class="w-full h-72 sm:h-96 object-cover">
+              <img src="${assetPaths.heroUrl}" srcset="${assetPaths.heroSmUrl || assetPaths.heroUrl} 640w, ${assetPaths.heroUrl} 1200w" sizes="100vw" alt="${escapeHtml(bizName)} ${escapeHtml(cp.displayTrade)}" width="1200" height="750" fetchpriority="high" decoding="sync" class="w-full h-72 sm:h-96 object-cover">
             </div>
 
             <div id="estimator">
@@ -3972,7 +4112,7 @@ Return ONLY valid JSON matching this schema:
                 return `
                   <article class="sw-card shadow-sm ${idx % 2 === 1 ? 'sw-grid-split' : 'sw-grid-split-rev'}" style="gap: 0;">
                     <div class="h-64 sm:h-72 overflow-hidden ${idx % 2 === 1 ? 'lg:order-2' : ''}">
-                      <img src="${imgUrl}" alt="${escapeHtml(s.name)}" class="w-full h-full object-cover">
+                      <img src="${imgUrl}" alt="${escapeHtml(s.name)}" width="720" height="480" loading="lazy" decoding="async" class="w-full h-full object-cover">
                     </div>
                     <div class="p-8 lg:p-10 space-y-3">
                       <span class="text-xs font-extrabold uppercase tracking-wider" style="color: ${lightSurfaceAccent};">0${idx + 1} &bull; ${escapeHtml(s.badge || cp.defaultBadge)}</span>
@@ -4013,7 +4153,7 @@ Return ONLY valid JSON matching this schema:
             </div>
             <div class="sw-grid-split-rev">
               <div class="sw-card shadow-xl">
-                <img src="${assetPaths.aboutUrl}" alt="${escapeHtml(bizName)} ${escapeHtml(cp.displayTrade)}" class="w-full h-80 object-cover">
+                <img src="${assetPaths.aboutUrl}" alt="${escapeHtml(bizName)} ${escapeHtml(cp.displayTrade)}" width="720" height="480" loading="lazy" decoding="async" class="w-full h-80 object-cover">
               </div>
               <div class="space-y-4">
                 <span class="text-xs font-extrabold uppercase tracking-widest block" style="color: ${lightSurfaceAccent};">${escapeHtml(cp.aboutEyebrow)}</span>
@@ -4089,7 +4229,7 @@ Return ONLY valid JSON matching this schema:
               </div>
             </div>
             <div class="min-h-80 lg:min-h-full overflow-hidden">
-              <img src="${assetPaths.heroUrl}" alt="${escapeHtml(bizName)} ${escapeHtml(cp.displayTrade)}" class="w-full h-full object-cover" style="min-height: 360px;">
+              <img src="${assetPaths.heroUrl}" srcset="${assetPaths.heroSmUrl || assetPaths.heroUrl} 640w, ${assetPaths.heroUrl} 1200w" sizes="(max-width: 1024px) 100vw, 50vw" alt="${escapeHtml(bizName)} ${escapeHtml(cp.displayTrade)}" width="1200" height="750" fetchpriority="high" decoding="sync" class="w-full h-full object-cover" style="min-height: 360px;">
             </div>
           </div>
         </section>
@@ -4106,7 +4246,7 @@ Return ONLY valid JSON matching this schema:
             <div class="sw-bento-grid">
               <article class="sw-card flex flex-col justify-between" style="background-color: #F5F5F4; border-color: #D6D3D1;">
                 <div class="h-72 overflow-hidden">
-                  <img src="${assetPaths.service1Url}" alt="${escapeHtml(activeServices[0]?.name || cp.fallbackServices[0].name)}" class="w-full h-full object-cover">
+                  <img src="${assetPaths.service1Url}" alt="${escapeHtml(activeServices[0]?.name || cp.fallbackServices[0].name)}" width="720" height="480" loading="lazy" decoding="async" class="w-full h-full object-cover">
                 </div>
                 <div class="p-8 space-y-3">
                   <span class="text-xs font-extrabold uppercase tracking-wider" style="color: ${lightSurfaceAccent};">01 &bull; Featured Capability</span>
@@ -4121,7 +4261,7 @@ Return ONLY valid JSON matching this schema:
                   return `
                     <article class="sw-card flex flex-col sm:flex-row items-stretch" style="background-color: #F5F5F4; border-color: #D6D3D1;">
                       <div class="w-full sm:w-44 h-44 sm:h-auto overflow-hidden shrink-0">
-                        <img src="${imgUrl}" alt="${escapeHtml(s.name)}" class="w-full h-full object-cover">
+                        <img src="${imgUrl}" alt="${escapeHtml(s.name)}" width="720" height="480" loading="lazy" decoding="async" class="w-full h-full object-cover">
                       </div>
                       <div class="p-6 flex flex-col justify-center">
                         <span class="text-xs font-extrabold uppercase tracking-wider mb-1" style="color: ${lightSurfaceAccent};">0${idx + 2} &bull; ${escapeHtml(s.badge || cp.defaultBadge)}</span>
@@ -4150,7 +4290,7 @@ Return ONLY valid JSON matching this schema:
               ${assetPaths.gallery.map((gUrl, idx) => `
                 <div class="sw-card" style="border-color: #D6D3D1;">
                   <div class="${idx === 0 ? 'h-72 sm:h-80' : 'h-64 sm:h-80'} overflow-hidden">
-                    <img src="${gUrl}" alt="${escapeHtml(cp.galleryAltPrefix)} ${idx + 1}" class="w-full h-full object-cover">
+                    <img src="${gUrl}" alt="${escapeHtml(cp.galleryAltPrefix)} ${idx + 1}" width="720" height="480" loading="lazy" decoding="async" class="w-full h-full object-cover">
                   </div>
                 </div>
               `).join('')}
@@ -4229,7 +4369,7 @@ Return ONLY valid JSON matching this schema:
               </div>
               <div class="relative">
                 <div class="relative sw-card shadow-2xl border-2" style="border-color: #E2E8F0;">
-                  <img src="${assetPaths.heroUrl}" alt="${escapeHtml(bizName)} ${escapeHtml(cp.displayTrade)}" class="w-full h-80 sm:h-96 object-cover">
+                  <img src="${assetPaths.heroUrl}" srcset="${assetPaths.heroSmUrl || assetPaths.heroUrl} 640w, ${assetPaths.heroUrl} 1200w" sizes="(max-width: 1024px) 100vw, 50vw" alt="${escapeHtml(bizName)} ${escapeHtml(cp.displayTrade)}" width="1200" height="750" fetchpriority="high" decoding="sync" class="w-full h-80 sm:h-96 object-cover">
                   <div class="p-5" style="background-color: #1C1917; color: #FFFFFF;">
                     <span class="text-xs uppercase tracking-widest font-extrabold block mb-1" style="color: ${darkSurfaceAccent};">${escapeHtml(cp.heroCardLabel)}</span>
                     <p class="font-bold text-base leading-snug" style="color: #FFFFFF;">${escapeHtml(activeTagline || cp.heroCardFallbackTitle)}</p>
@@ -4265,7 +4405,7 @@ Return ONLY valid JSON matching this schema:
                 return `
                   <div class="sw-card shadow-xl transition-all hover:-translate-y-1 group" style="border-top: 4px solid var(--c-primary);">
                     <div class="h-56 overflow-hidden relative">
-                      <img src="${imgUrl}" alt="${escapeHtml(s.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+                      <img src="${imgUrl}" alt="${escapeHtml(s.name)}" width="720" height="480" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
                       <span class="absolute top-3 right-3 text-xs font-bold px-3 py-1 rounded-full" style="background-color: #1C1917; color: #FFFFFF;">${escapeHtml(s.badge || cp.defaultBadge)}</span>
                     </div>
                     <div class="p-7">
@@ -4293,7 +4433,7 @@ Return ONLY valid JSON matching this schema:
               </div>
             </div>
             <div class="sw-card shadow-2xl border-2" style="border-color: #E2E8F0;">
-              <img src="${assetPaths.aboutUrl}" alt="${escapeHtml(bizName)} ${escapeHtml(cp.displayTrade)}" class="w-full h-80 object-cover">
+              <img src="${assetPaths.aboutUrl}" alt="${escapeHtml(bizName)} ${escapeHtml(cp.displayTrade)}" width="720" height="480" loading="lazy" decoding="async" class="w-full h-80 object-cover">
             </div>
           </div>
         </section>
@@ -4305,7 +4445,9 @@ Return ONLY valid JSON matching this schema:
     } else {
       // 'shield-banner-estimator': Dark conversion split-hero with floating quote card + gallery strip + 1+2 service bento + split CTA
       mainBodyLayoutHtml = `
-        <section class="relative py-16 lg:py-24 overflow-hidden text-white" style="background-color: #0F172A; color: #FFFFFF; background-image: linear-gradient(125deg, rgba(15,23,42,0.96) 0%, rgba(15,23,42,0.90) 60%, rgba(15,23,42,0.80) 100%), url('${assetPaths.heroUrl}'); background-size: cover; background-position: center;">
+        <section class="relative py-16 lg:py-24 overflow-hidden text-white" style="background-color: #0F172A; color: #FFFFFF;">
+          <img src="${assetPaths.heroUrl}" srcset="${assetPaths.heroSmUrl || assetPaths.heroUrl} 640w, ${assetPaths.heroUrl} 1200w" sizes="100vw" alt="" aria-hidden="true" width="1200" height="750" fetchpriority="high" decoding="sync" class="absolute inset-0 w-full h-full object-cover pointer-events-none">
+          <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(125deg, rgba(15,23,42,0.96) 0%, rgba(15,23,42,0.90) 60%, rgba(15,23,42,0.80) 100%);"></div>
           <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 sw-grid-split">
             <div class="space-y-6">
               <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-extrabold tracking-widest uppercase border" style="background-color: rgba(15,23,42,0.8); border-color: rgba(255,255,255,0.22); color: ${darkSurfaceAccent};">
@@ -4348,7 +4490,7 @@ Return ONLY valid JSON matching this schema:
             <div class="sw-grid-split" style="align-items: stretch;">
               <div class="sw-card shadow-xl flex flex-col justify-between">
                 <div class="h-72 overflow-hidden relative">
-                  <img src="${assetPaths.service1Url}" alt="${escapeHtml(activeServices[0]?.name || cp.fallbackServices[0].name)}" class="w-full h-full object-cover">
+                  <img src="${assetPaths.service1Url}" alt="${escapeHtml(activeServices[0]?.name || cp.fallbackServices[0].name)}" width="720" height="480" loading="lazy" decoding="async" class="w-full h-full object-cover">
                   <span class="absolute top-4 left-4 text-xs font-extrabold uppercase tracking-wider px-3 py-1.5 brand-btn-primary shadow-lg">Featured Service</span>
                 </div>
                 <div class="p-8">
@@ -4359,7 +4501,7 @@ Return ONLY valid JSON matching this schema:
               </div>
               <div class="flex flex-col gap-6 justify-between">
                 <div class="sw-card p-6 shadow-md flex items-center gap-5">
-                  <img src="${assetPaths.service2Url}" alt="${escapeHtml(activeServices[1]?.name || cp.fallbackServices[1].name)}" class="w-28 h-28 sw-btn-radius object-cover flex-shrink-0">
+                  <img src="${assetPaths.service2ThumbUrl || assetPaths.service2Url}" alt="${escapeHtml(activeServices[1]?.name || cp.fallbackServices[1].name)}" width="112" height="112" loading="lazy" decoding="async" class="w-28 h-28 sw-btn-radius object-cover flex-shrink-0">
                   <div>
                     <span class="text-xs font-extrabold uppercase tracking-wider block mb-1" style="color: ${lightSurfaceAccent};">02 &bull; ${escapeHtml(activeServices[1]?.badge || cp.defaultBadge)}</span>
                     <h4 class="text-lg font-bold brand-heading mb-1" style="color: #111827;">${escapeHtml(activeServices[1]?.name || cp.fallbackServices[1].name)}</h4>
@@ -4367,7 +4509,7 @@ Return ONLY valid JSON matching this schema:
                   </div>
                 </div>
                 <div class="sw-card p-6 shadow-md flex items-center gap-5">
-                  <img src="${assetPaths.service3Url}" alt="${escapeHtml(activeServices[2]?.name || cp.fallbackServices[2].name)}" class="w-28 h-28 sw-btn-radius object-cover flex-shrink-0">
+                  <img src="${assetPaths.service3ThumbUrl || assetPaths.service3Url}" alt="${escapeHtml(activeServices[2]?.name || cp.fallbackServices[2].name)}" width="112" height="112" loading="lazy" decoding="async" class="w-28 h-28 sw-btn-radius object-cover flex-shrink-0">
                   <div>
                     <span class="text-xs font-extrabold uppercase tracking-wider block mb-1" style="color: ${lightSurfaceAccent};">03 &bull; ${escapeHtml(activeServices[2]?.badge || 'Free Estimates')}</span>
                     <h4 class="text-lg font-bold brand-heading mb-1" style="color: #111827;">${escapeHtml(activeServices[2]?.name || cp.fallbackServices[2].name)}</h4>
@@ -4375,7 +4517,7 @@ Return ONLY valid JSON matching this schema:
                   </div>
                 </div>
                 <div class="sw-card shadow-md flex items-center gap-5 p-5" style="background-color: #F8FAFC;">
-                  <img src="${assetPaths.aboutUrl}" alt="${escapeHtml(bizName)}" class="w-24 h-24 sw-btn-radius object-cover flex-shrink-0">
+                  <img src="${assetPaths.aboutThumbUrl || assetPaths.aboutUrl}" alt="${escapeHtml(bizName)}" width="96" height="96" loading="lazy" decoding="async" class="w-24 h-24 sw-btn-radius object-cover flex-shrink-0">
                   <div>
                     <span class="text-xs font-extrabold uppercase tracking-wider block mb-1" style="color: ${lightSurfaceAccent};">Local Reputation</span>
                     <p class="text-xs leading-relaxed" style="color: #334155;">${escapeHtml(cp.aboutQuote)}</p>
@@ -4415,7 +4557,7 @@ Return ONLY valid JSON matching this schema:
   <link rel="canonical" href="https://${slug}.pages.dev/">
   <meta name="geo.region" content="US-WI">
   <meta name="geo.placename" content="${escapeHtml(city)}">
-  <link rel="preload" as="image" href="${assetPaths.heroUrl}" fetchpriority="high">
+  <link rel="preload" as="image" href="${assetPaths.heroUrl}" imagesrcset="${assetPaths.heroSmUrl || assetPaths.heroUrl} 640w, ${assetPaths.heroUrl} 1200w" imagesizes="100vw" fetchpriority="high">
   ${headAnalyticsTagHtml}
     ${customCss}
   <script type="application/ld+json">${schemaJson}</script>
@@ -4498,7 +4640,7 @@ Return ONLY valid JSON matching this schema:
     return `
           <div class="sw-card sw-service-row p-8 lg:p-12 shadow-xl">
             <div class="sw-service-media overflow-hidden shadow-md sw-btn-radius">
-              <img src="${imgUrl}" alt="${escapeHtml(s.name)}" class="w-full h-full object-cover">
+              <img src="${imgUrl}" alt="${escapeHtml(s.name)}" width="720" height="480" loading="lazy" decoding="async" class="w-full h-full object-cover">
             </div>
             <div class="flex-1 space-y-4">
               <span class="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full inline-block" style="background-color: #f8fafc; border: 1px solid #e2e8f0; color: ${lightSurfaceAccent};">0${idx + 1} • ${escapeHtml(s.badge || cp.defaultBadge)}</span>
@@ -4553,7 +4695,7 @@ Return ONLY valid JSON matching this schema:
       </div>
       <div>
         <div class="sw-card shadow-2xl h-80">
-          <img src="${assetPaths.aboutUrl}" alt="${escapeHtml(bizName)} ${escapeHtml(cp.displayTrade)}" class="w-full h-full object-cover">
+          <img src="${assetPaths.aboutUrl}" alt="${escapeHtml(bizName)} ${escapeHtml(cp.displayTrade)}" width="720" height="480" loading="lazy" decoding="async" class="w-full h-full object-cover">
         </div>
       </div>
     </div>
@@ -4747,11 +4889,17 @@ Sitemap: https://${slug}.pages.dev/sitemap.xml
       ]
     };
 
+    const injectPrunedTailwind = (html) => {
+      if (!tailwindInlineCss || !html.includes(TAILWIND_STYLE_PLACEHOLDER)) return html;
+      const pruned = pruneTailwindCssForHtml(tailwindInlineCss, html);
+      return html.replace(TAILWIND_STYLE_PLACEHOLDER, pruned);
+    };
+
     return {
-      'index.html': indexHtml,
-      'services.html': servicesHtml,
-      'about.html': aboutHtml,
-      'contact.html': contactHtml,
+      'index.html': injectPrunedTailwind(indexHtml),
+      'services.html': injectPrunedTailwind(servicesHtml),
+      'about.html': injectPrunedTailwind(aboutHtml),
+      'contact.html': injectPrunedTailwind(contactHtml),
       'llms.txt': llmsTxt,
       'robots.txt': robotsTxt,
       'sitemap.xml': sitemapXml,

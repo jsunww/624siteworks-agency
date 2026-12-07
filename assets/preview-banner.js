@@ -438,13 +438,20 @@
     banner.appendChild(inner);
 
     document.body.appendChild(banner);
-    document.body.style.paddingBottom = '64px';
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initBanner);
+  function scheduleBannerInit() {
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(function () { initBanner(); }, { timeout: 1200 });
+    } else {
+      setTimeout(initBanner, 600);
+    }
+  }
+
+  if (document.readyState === 'complete') {
+    scheduleBannerInit();
   } else {
-    initBanner();
+    window.addEventListener('load', scheduleBannerInit, { once: true });
   }
 })();
 
