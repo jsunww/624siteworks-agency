@@ -1606,6 +1606,10 @@ function createDraftsCore() {
         'WHERE THIS DRAFT STANDS RIGHT NOW:\n' +
         '• Private & unlisted: Not indexed on Google and not connected to your domain.\n' +
         '• Starting draft: Some photos and wording are placeholders just to show layout, speed, and mobile fit—if you like the direction, we swap everything for your real photos, logo, and exact services before launch.\n\n' +
+        'HOW THIS HELPS ' + bizName.toUpperCase() + ':\n' +
+        '• Get found first on Google: Built so local customers searching for your services can immediately see what you do, trust your reputation, and pick you instead of scrolling to the next company.\n' +
+        '• More calls & quote requests from phones: Loads almost instantly on mobile with one-tap call buttons and a simple quote form—so busy customers reach you right away instead of backing out.\n' +
+        '• Zero tech headaches for you: I handle the setup, security, domain connection, and any future updates—so you stay focused on jobs while your site brings in leads 24/7.\n\n' +
         'TRANSPARENT FLAT PRICING (NO CONTRACTS OR SURPRISES):\n' +
         '• Starter — $595 one-time (1-page site)\n' +
         '• Pro — $995 one-time (4-page site like this mockup — most popular)\n' +
@@ -1775,6 +1779,16 @@ function buildHtmlPitchEmail_(data) {
       '</ul>' +
     '</div>';
 
+  const benefitsMarkup =
+    '<div style="background-color: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid #2563eb; border-radius: 8px; padding: 14px 16px; margin: 16px 0;">' +
+      '<p style="margin: 0 0 6px 0; font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #1e40af;">How This Helps ' + data.bizName + '</p>' +
+      '<ul style="margin: 0; padding-left: 18px; color: #1e293b; font-size: 14px; line-height: 1.55;">' +
+        '<li style="margin-bottom: 5px;"><strong>Get found first on Google:</strong> Built so local customers searching for your services can immediately see what you do, trust your reputation, and pick you instead of scrolling to the next company.</li>' +
+        '<li style="margin-bottom: 5px;"><strong>More calls &amp; quote requests from phones:</strong> Loads almost instantly on mobile with one-tap call buttons and a simple quote form—so busy customers reach you right away instead of backing out.</li>' +
+        '<li style="margin-bottom: 0;"><strong>Zero tech headaches for you:</strong> I handle the setup, security, domain connection, and any future updates—so you stay focused on jobs while your site brings in leads 24/7.</li>' +
+      '</ul>' +
+    '</div>';
+
   const pricingMarkup =
     '<div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-left: 4px solid #059669; border-radius: 8px; padding: 14px 16px; margin: 16px 0;">' +
       '<p style="margin: 0 0 6px 0; font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #065f46;">Transparent Flat Pricing (No Contracts or Surprises)</p>' +
@@ -1796,6 +1810,7 @@ function buildHtmlPitchEmail_(data) {
       screenshotMarkup +
       qrCardMarkup +
       draftStateMarkup +
+      benefitsMarkup +
       pricingMarkup +
       '<p style="margin: 0 0 8px 0; font-weight: 800; color: #0f172a;">What happens next if you\'re interested:</p>' +
       '<ol style="margin: 0 0 14px 0; padding-left: 20px; color: #1e293b; font-size: 14.5px; line-height: 1.6;">' +
