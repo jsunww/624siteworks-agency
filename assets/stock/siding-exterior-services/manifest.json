@@ -1,0 +1,41 @@
+{
+  "industryName": "Siding & Exterior Services",
+  "industrySlug": "siding-exterior-services",
+  "slots": {
+    "hero": {
+      "file": "hero.jpg",
+      "query": "Siding & Exterior Services professional local service wide editorial photography",
+      "sourceUrl": "https://st.hzcdn.com/simgs/a0317a090730fe36_9-7820/photo.jpg",
+      "visionSubject": "Modern house with siding and porch",
+      "cachedAt": "2026-12-08T15:37:15.482Z"
+    },
+    "about": {
+      "file": "about.jpg",
+      "query": "Siding & Exterior Services equipment technician local business clean photo",
+      "sourceUrl": "https://careandrepair.com/wp-content/themes/kcr-2026/assets/img/svc-siding-tech.jpg",
+      "visionSubject": "worker installing siding on house",
+      "cachedAt": "2026-12-08T15:37:50.695Z"
+    },
+    "service-1": {
+      "file": "service-1.jpg",
+      "query": "Residential Siding & Exterior Services Siding & Exterior Services clean photo",
+      "sourceUrl": "https://pub-4e174409d6974fff8d1cf8212c63f48a.r2.dev/articles/47317ac0-74e6-430d-a53c-033349758eee/e62a24fc-1091-47fe-bf6c-dd32bb09c24b/featured-1780597713106.jpg",
+      "visionSubject": "workers painting residential house siding",
+      "cachedAt": "2026-12-08T15:37:57.759Z"
+    },
+    "service-2": {
+      "file": "service-2.jpg",
+      "query": "Commercial Siding & Exterior Services Siding & Exterior Services installation photo",
+      "sourceUrl": "https://www.ircmaine.com/wp-content/uploads/2025/07/IMG_6739-scaled.jpg",
+      "visionSubject": "worker installing commercial siding panels",
+      "cachedAt": "2026-12-08T15:38:05.480Z"
+    },
+    "service-3": {
+      "file": "service-3.jpg",
+      "query": "Repairs, Maintenance & Quotes Siding & Exterior Services residential photo",
+      "sourceUrl": "https://sidinglivonia.com/assets/generated/siding.webp",
+      "visionSubject": "two contractors installing house siding",
+      "cachedAt": "2026-12-08T15:38:16.360Z"
+    }
+  }
+}

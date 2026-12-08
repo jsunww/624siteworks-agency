@@ -898,7 +898,12 @@ async function buildAndDeploySpecSite(lead, tradeInfo) {
 
   // 1b. Per-Business AI Industry Classifier (NEVER force into a scheduled search niche!)
   const classification = clientOverride?.trade
-    ? null
+    ? (clientOverride.industrySlug ? {
+        industryName: clientOverride.industryName || clientOverride.trade,
+        industrySlug: clientOverride.industrySlug,
+        matchedBuiltInTrade: null,
+        services: clientOverride.services || []
+      } : null)
     : await classifyBusinessIndustry(lead, researchData);
   if (classification?.industryName) {
     effectiveTradeInfo.trade = classification.industryName;

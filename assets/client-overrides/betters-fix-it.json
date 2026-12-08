@@ -1,0 +1,39 @@
+{
+  "displayBrandName": "Betters Fix It",
+  "trade": "Handyman Services",
+  "industryName": "Handyman & Home Repair Services",
+  "industrySlug": "handyman-services",
+  "layoutStyle": "split-hero-timber",
+  "themeMode": "light",
+  "palette": {
+    "primary": "#1D4ED8",
+    "primaryHover": "#1E40AF",
+    "secondary": "#0F172A",
+    "accent": "#D97706"
+  },
+  "tagline": "If It's Broke, Betters Fix It — Reliable Handyman Services Across the Fox Valley",
+  "ownerStory": "Based in Appleton, Betters Fix It is your go-to Fox Valley handyman for repairs big or small — from household fixes, carpentry, and fixture installations to small engines, recreational gear, and odd jobs. Before you toss it in the trash, give us a call: if it's already broke, it can only get Betters.",
+  "calculatorOptions": [
+    "General Home & Household Repairs",
+    "Fixture Installation & Carpentry",
+    "Small Engine & Equipment Repair",
+    "Punch Lists & Odd Jobs"
+  ],
+  "services": [
+    {
+      "name": "General Home & Household Repairs",
+      "desc": "Dependable repair work across Appleton, Menasha, Neenah, and the Fox Valley for doors, trim, drywall patches, hardware, and everyday household breakdowns. Honest pricing and careful workmanship on jobs big or small.",
+      "badge": "Most Popular"
+    },
+    {
+      "name": "Fixture Installations & Interior Updates",
+      "desc": "Clean installation and replacement of light fixtures, ceiling fans, faucets, shelving, bath hardware, and home upgrades. We show up on time, protect your home, and get your to-do list done right.",
+      "badge": "Residential Handyman"
+    },
+    {
+      "name": "Small Engine, Equipment & Odd-Job Fixes",
+      "desc": "Worth the call before you toss it in the trash — troubleshooting and repair for household items, recreational equipment, small engines, and tricky one-off fixes other contractors turn down.",
+      "badge": "Call Before You Toss It"
+    }
+  ]
+}

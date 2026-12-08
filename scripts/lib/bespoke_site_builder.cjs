@@ -94,26 +94,34 @@ function buildTradePhotographyTaxonomy(stockRootDir) {
     },
     'Roofing': {
       shingle: [
-        'https://images.unsplash.com/photo-1632759145351-1d592919f522?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1628744448840-55bdb2497bd4?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=800&q=80'
+        stock('roofing', 'shingle-install.jpg'),
+        stock('roofing', 'roof-repair.jpg'),
+        'https://images.unsplash.com/photo-1632759145351-1d592919f522?auto=format&fit=crop&w=1200&q=80'
+      ],
+      siding: [
+        stock('siding-exterior-services', 'service-3.jpg'),
+        stock('siding-exterior-services', 'about.jpg'),
+        stock('siding-exterior-services', 'hero.jpg')
       ],
       metal: [
-        'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=800&q=80'
+        stock('roofing', 'shingle-install.jpg'),
+        'https://images.unsplash.com/photo-1632759145351-1d592919f522?auto=format&fit=crop&w=1200&q=80'
       ],
       flat_commercial: [
         'https://images.unsplash.com/photo-1597484661643-2f5fef640dd1?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=800&q=80'
+        stock('roofing', 'roof-repair.jpg')
       ],
       repair_inspection: [
-        'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=800&q=80'
+        stock('roofing', 'roof-repair.jpg'),
+        stock('roofing', 'shingle-install.jpg')
       ],
       hero: [
-        'https://images.unsplash.com/photo-1632759145351-1d592919f522?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1628744448840-55bdb2497bd4?auto=format&fit=crop&w=1200&q=80'
+        stock('roofing', 'shingle-install.jpg'),
+        'https://images.unsplash.com/photo-1632759145351-1d592919f522?auto=format&fit=crop&w=1200&q=80'
       ],
       about: [
-        'https://images.unsplash.com/photo-1628744448840-55bdb2497bd4?auto=format&fit=crop&w=800&q=80'
+        stock('roofing', 'roof-repair.jpg'),
+        stock('roofing', 'shingle-install.jpg')
       ]
     },
     'Concrete': {
@@ -1804,6 +1812,7 @@ function createSiteBuilder(options = {}) {
       return order[offset % order.length][0];
     }
     if (normTrade === 'Roofing') {
+      if (/siding|soffit|fascia|cladding|fiber\s*cement/i.test(text) && tradePool.siding?.length) return tradePool.siding[offset % tradePool.siding.length];
       if (/metal|standing\s*seam|steel/i.test(text)) return tradePool.metal[offset % tradePool.metal.length];
       if (/flat|commercial|membrane|tpo|epdm/i.test(text)) return tradePool.flat_commercial[offset % tradePool.flat_commercial.length];
       if (/repair|storm|leak|inspection|chimney/i.test(text)) return tradePool.repair_inspection[offset % tradePool.repair_inspection.length];
@@ -1917,6 +1926,7 @@ function createSiteBuilder(options = {}) {
     const minWidth = opts.minWidth ?? 300;
     const minHeight = opts.minHeight ?? 200;
     const maxAspectRatio = opts.maxAspectRatio ?? 3.2;
+    const minAspectRatio = opts.minAspectRatio ?? (1 / maxAspectRatio);
     let sharpMod = null;
     try { sharpMod = (await import('sharp')).default; } catch (_) {}
 
@@ -1937,7 +1947,7 @@ function createSiteBuilder(options = {}) {
             continue;
           }
           const ratio = meta.width / meta.height;
-          if (ratio > maxAspectRatio || ratio < (1 / maxAspectRatio)) {
+          if (ratio > maxAspectRatio || ratio < minAspectRatio) {
             fs.unlinkSync(destPath);
             continue;
           }
@@ -2013,10 +2023,23 @@ function createSiteBuilder(options = {}) {
       'Excavating', 'Mechanical Contractor'
     ];
 
-    const fallbackIndustryName = cleanedMapsCategory
+    const scrapedTextSnippet = [
+      researchData?.scrapedSite?.title || '',
+      researchData?.scrapedSite?.description || '',
+      researchData?.scrapedSite?.pageText || '',
+      researchData?.scrapedSite?.rawText || ''
+    ].join(' ').replace(/\s+/g, ' ').trim().slice(0, 700);
+    const combinedWebEvidence = `${bizName} ${scrapedTextSnippet} ${(researchData?.snippets || []).join(' ')}`;
+
+    let fallbackIndustryName = cleanedMapsCategory
       || normalizeTradeCategory(rawMapsCategory, bizName)
       || 'Local Service Business';
-    const fallbackMatchedBuiltin = normalizeTradeCategory(cleanedMapsCategory, bizName);
+    if (/\bhandyman\b|\bhome repair/i.test(combinedWebEvidence) && /car repair|auto/i.test(fallbackIndustryName)) {
+      fallbackIndustryName = 'Handyman Services';
+    } else if (/\bsiding\b/i.test(bizName) && !/\broof/i.test(bizName)) {
+      fallbackIndustryName = 'Siding & Exterior Services';
+    }
+    const fallbackMatchedBuiltin = normalizeTradeCategory(fallbackIndustryName, bizName);
     const fallbackSlug = sanitizeSlug(fallbackMatchedBuiltin || fallbackIndustryName || 'local-business');
 
     const prompt = `You are a strict local business industry classifier.
@@ -2026,11 +2049,13 @@ BUSINESS EVIDENCE:
 - Business Name: ${bizName}
 - Google Maps Primary Category: ${cleanedMapsCategory || 'Unknown'}
 - Website / Domain: ${lead?.domainStatus || 'None'}
+- Live Website Text / Title: ${scrapedTextSnippet || 'None'}
 - Real Detected Website Services: ${(researchData?.realServices || []).map(s => s.name).join(', ') || 'None'}
 - Website & Web Snippets: ${(researchData?.snippets || []).slice(0, 6).join(' | ') || 'None'}
 - Existing Notes / Issues: ${String(lead?.siteIssues || '').slice(0, 300)}
 
 STRICT CLASSIFICATION RULES:
+0. TRUST REAL WEBSITE CONTENT OVER GOOGLE MAPS CATEGORY IF THEY CONTRADICT: Google Maps sometimes mislabels local businesses (for example, listing a handyman under "Car repair and maintenance service"). If the business's own website text, title, or snippets clearly state their real trade (e.g. "Handyman Services"), ALWAYS classify them by their actual services!
 1. NEVER misclassify adjacent businesses into the wrong trade!
    - Water softening / water treatment / water filtration / reverse osmosis / well drilling -> "Water Treatment & Filtration" (matchedBuiltInTrade MUST be null, NEVER "Plumbing"!).
    - Septic pumping / septic systems -> "Septic Services" (matchedBuiltInTrade MUST be null, NEVER "Plumbing"!).
@@ -3085,7 +3110,7 @@ Return ONLY valid JSON matching this schema:
         realPhotoCount++;
       } else {
         const heroCandidates = getRemainingPhotoCandidates(true);
-        const usedHero = await downloadValidatedPhoto(heroCandidates, heroFallback, path.join(imgDir, 'hero.jpg'), { minBytes: 15000, minWidth: 480, minHeight: 260 });
+        const usedHero = await downloadValidatedPhoto(heroCandidates, heroFallback, path.join(imgDir, 'hero.jpg'), { minBytes: 25000, minWidth: 640, minHeight: 360, minAspectRatio: 1.25 });
         if (usedHero && usedHero !== heroFallback) {
           consumedRealUrls.add(usedHero);
           realPhotoCount++;
@@ -5176,7 +5201,14 @@ Sitemap: https://${slug}.pages.dev/sitemap.xml
     const tradeKey = getTradeCopyProfile(rawTrade, match.businessName, '').displayTrade;
 
     let city = '';
-    if (specSitesRoot) {
+    const explicitArea = String(match.serviceArea || '').trim();
+    const isSpecificAreaCity = Boolean(explicitArea && !/fox valley|northeast wisconsin/i.test(explicitArea) && !explicitArea.includes('('));
+
+    if (match.city) {
+      city = formatCityState(match.city).cityState;
+    } else if (isSpecificAreaCity) {
+      city = formatCityState(explicitArea).cityState;
+    } else if (specSitesRoot) {
       const targetSlug = slug || sanitizeSlug(match.businessName);
       const existingIndex = path.join(specSitesRoot, targetSlug, 'index.html');
       if (fs.existsSync(existingIndex)) {
@@ -5191,16 +5223,12 @@ Sitemap: https://${slug}.pages.dev/sitemap.xml
     }
 
     if (!city) {
-      if (match.city) {
-        city = formatCityState(match.city).cityState;
-      } else if (match.serviceArea?.includes('(')) {
-        city = formatCityState(match.serviceArea.split('(')[1].split(',')[0].trim()).cityState;
+      if (explicitArea.includes('(')) {
+        city = formatCityState(explicitArea.split('(')[1].split(',')[0].trim()).cityState;
       } else {
         const matchedNiche = ROTATING_NICHES.find(n => getTradeKey(n.trade) === getTradeKey(tradeKey));
         if (matchedNiche) {
           city = matchedNiche.city;
-        } else if (match.serviceArea && !/fox valley|northeast wisconsin/i.test(match.serviceArea)) {
-          city = formatCityState(match.serviceArea.split(',')[0].trim()).cityState;
         } else {
           city = 'Appleton, WI';
         }
