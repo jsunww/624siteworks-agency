@@ -228,6 +228,7 @@ async function createZohoDraft(toAddress, subject, htmlContent) {
     body: JSON.stringify({
       fromAddress: CONFIG.ZOHO_FROM_ADDRESS,
       toAddress: toAddress || 'hello@624siteworks.com',
+      bccAddress: 'jsunww@gmail.com',
       subject: subject,
       content: htmlContent,
       mode: 'draft'

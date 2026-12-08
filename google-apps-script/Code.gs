@@ -1663,6 +1663,9 @@ function createDraftsCore() {
         // Fallback to active session user if aliases are restricted
       }
 
+      if (recipientEmail.toLowerCase() !== 'jsunww@gmail.com') {
+        draftOptions.bcc = 'jsunww@gmail.com';
+      }
       GmailApp.createDraft(recipientEmail, subject, plainBody, draftOptions);
 
       const timestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
