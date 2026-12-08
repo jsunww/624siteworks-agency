@@ -4994,7 +4994,7 @@ Sitemap: https://${slug}.pages.dev/sitemap.xml
             <li style="margin-bottom: 5px;"><strong>Starter — $595 one-time:</strong> Clean 1-page website with click-to-call &amp; quote form.</li>
             <li style="margin-bottom: 5px;"><strong>Pro — $995 one-time (Most Popular):</strong> Full 4-page site like this mockup (Home, Services, About, Contact) with local SEO.</li>
             <li style="margin-bottom: 5px;"><strong>Premium — $1,695 one-time:</strong> Expanded custom site + <strong>6 months of hosting &amp; Peace of Mind care included</strong>.</li>
-            <li style="margin-bottom: 5px;"><strong>Optional "Peace of Mind" Care Plan — $89/mo</strong> (or $890/yr): Hosting, SSL security, domain management, and up to 2 updates/month (cancel anytime)—or <strong>$0/mo</strong> if you prefer to self-host.</li>
+            <li style="margin-bottom: 5px;"><strong>"Peace of Mind" Care Plan — $89/mo</strong> (or $890/yr): Hosting, SSL security, domain management, and up to 2 updates/month (cancel anytime).</li>
             <li style="margin-bottom: 0;"><strong>Optional On-Site Photo, Video &amp; Drone Add-On — +$495 one-time:</strong> Need real jobsite, crew, or equipment visuals? I can shoot fresh local photos, video &amp; aerial drone footage for your site.</li>
           </ul>
           <p style="margin: 10px 0 0 0; font-size: 13.5px; color: #334155;">
