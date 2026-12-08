@@ -1,0 +1,40 @@
+{
+  "displayBrandName": "White Valley Landscaping LLC",
+  "trade": "Landscaping",
+  "city": "Fox Lake, WI",
+  "logoFile": "logo.jpg",
+  "layoutStyle": "split-hero-timber",
+  "themeMode": "light",
+  "palette": {
+    "primary": "#B45309",
+    "primaryHover": "#92400E",
+    "secondary": "#0F172A",
+    "accent": "#D97706"
+  },
+  "tagline": "Custom Landscaping, Hardscaping & Yard Grading in Fox Lake, WI",
+  "ownerStory": "Based in Fox Lake, WI, White Valley Landscaping LLC brings heavy-duty grading equipment, dependable craftsmanship, and clean finish work to homeowners and lakefront properties across Fox Lake, Beaver Dam, Waupun, Randolph, and Dodge County.",
+  "calculatorOptions": [
+    "Paver Patios & Retaining Walls",
+    "Yard Grading & Sod Installation",
+    "Landscape Design & Mulch Beds",
+    "Site Prep & Brush Clearing"
+  ],
+  "services": [
+    {
+      "name": "Paver Patios & Retaining Walls",
+      "desc": "Engineered stone retaining walls, walkways, and outdoor paver patios built on deep compacted gravel bases across Fox Lake, Beaver Dam, and Dodge County. Built to drain cleanly and hold level through Wisconsin freeze-thaw cycles.",
+      "badge": "Most Popular"
+    },
+    {
+      "name": "Yard Grading, Drainage & Lawn Installs",
+      "desc": "Precision skid-steer and mini-excavator yard grading, topsoil spreading, drainage correction, and fresh sod or seeding for residential and lakefront lots in Fox Lake, WI.",
+      "badge": "Equipment & Grading"
+    },
+    {
+      "name": "Landscape Beds, Edging & Cleanups",
+      "desc": "Complete planting bed design, decorative stone or hardwood mulch installs, brush clearing, and seasonal property cleanups tailored for clean, low-maintenance curb appeal.",
+      "badge": "Free Estimates"
+    }
+  ]
+}
+

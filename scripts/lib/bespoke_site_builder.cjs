@@ -518,21 +518,35 @@ function formatCityState(cityStr) {
     .trim() || 'Appleton';
   const isFoxValley = /appleton|neenah|menasha|kaukauna|kimberly|little chute|grand chute|oshkosh|omro|winneconne|hortonville|greenville|fond du lac|fox valley|fox cities/i.test(cityOnly);
   const isGreenBay = /green bay|de pere|howard|suamico|new franken|ashwaubenon|allouez|bellevue|pulaski|luxemburg|wrightstown/i.test(cityOnly);
+  const isDodgeCounty = /fox lake|beaver dam|waupun|randolph|horicon|mayville|markesan|ripon|juneau|cambria/i.test(cityOnly);
   const isRegionCity = /^fox\s+(?:valley|cities)$/i.test(cityOnly);
   return {
     cityOnly,
     cityState: `${cityOnly}, WI`,
     isFoxValley,
     isGreenBay,
+    isDodgeCounty,
     isRegionCity,
-    regionShort: isFoxValley ? 'Fox Valley & NE Wisconsin' : (isGreenBay ? 'Greater Green Bay & NE Wisconsin' : 'Northeast Wisconsin'),
-    regionLabel: isRegionCity ? 'Fox Valley' : (isFoxValley ? `${cityOnly} & Fox Valley` : `${cityOnly} & Northeast Wisconsin`),
+    regionShort: isFoxValley
+      ? 'Fox Valley & NE Wisconsin'
+      : (isGreenBay
+        ? 'Greater Green Bay & NE Wisconsin'
+        : (isDodgeCounty ? `${cityOnly} & Dodge County, WI` : `${cityOnly} & Surrounding WI`)),
+    regionLabel: isRegionCity
+      ? 'Fox Valley'
+      : (isFoxValley
+        ? `${cityOnly} & Fox Valley`
+        : (isDodgeCounty ? `${cityOnly} & Dodge County` : `${cityOnly} & Surrounding Areas`)),
     schemaCities: isGreenBay
       ? ['Green Bay', 'De Pere', 'Howard', 'Ashwaubenon', 'Suamico', 'Allouez', 'Bellevue', 'Pulaski']
-      : Array.from(new Set(isRegionCity
-          ? ['Appleton', 'Oshkosh', 'Neenah', 'Menasha', 'Kaukauna', 'Kimberly', 'Little Chute', 'Green Bay']
-          : [cityOnly, 'Appleton', 'Neenah', 'Menasha', 'Kaukauna', 'Kimberly', 'Little Chute', 'Oshkosh']
-        )).slice(0, 8)
+      : (isDodgeCounty
+        ? Array.from(new Set([cityOnly, 'Fox Lake', 'Beaver Dam', 'Waupun', 'Randolph', 'Horicon', 'Mayville', 'Markesan'])).slice(0, 8)
+        : (isFoxValley
+          ? Array.from(new Set(isRegionCity
+              ? ['Appleton', 'Oshkosh', 'Neenah', 'Menasha', 'Kaukauna', 'Kimberly', 'Little Chute', 'Green Bay']
+              : [cityOnly, 'Appleton', 'Neenah', 'Menasha', 'Kaukauna', 'Kimberly', 'Little Chute', 'Oshkosh']
+            )).slice(0, 8)
+          : [cityOnly]))
   };
 }
 
@@ -542,7 +556,8 @@ const KNOWN_NE_WI_CITIES = [
   'Omro', 'Winneconne', 'Fond du Lac', 'New London', 'Waupaca', 'Freedom', 'Seymour',
   'Green Bay', 'De Pere', 'Howard', 'Ashwaubenon', 'Suamico', 'Allouez', 'Bellevue',
   'Pulaski', 'Luxemburg', 'New Franken', 'Wrightstown', 'Manitowoc', 'Two Rivers',
-  'Chilton', 'Brillion', 'Sheboygan', 'Shawano', 'Oconto', 'Marinette'
+  'Chilton', 'Brillion', 'Sheboygan', 'Shawano', 'Oconto', 'Marinette',
+  'Fox Lake', 'Beaver Dam', 'Waupun', 'Randolph', 'Horicon', 'Mayville', 'Markesan', 'Ripon', 'Juneau'
 ];
 
 /**
@@ -574,24 +589,27 @@ function resolveServiceAreaProfile(rawCity, lead = {}, researchData = {}) {
 
   const mentionsFoxValley = /\b(fox\s*valley|fox\s*cities|winnebago\s*county|outagamie\s*county|calumet\s*county)\b/i.test(evidenceText);
   const mentionsGreenBay = /\b(greater\s+green\s+bay|brown\s*county|green\s*bay\s+area)\b/i.test(evidenceText);
+  const mentionsDodgeCounty = /\b(dodge\s*county|fox\s*lake|beaver\s*dam|waupun)\b/i.test(evidenceText);
   const mentionsWideRegion = /\b(northeast\s*wisconsin|ne\s+wisconsin|surrounding\s+(?:areas?|communities|cities|towns)|tri-?county|all\s+of\s+the\s+fox)\b/i.test(evidenceText);
 
-  const isFoxValleyArea = cityInfo.isFoxValley || mentionsFoxValley;
-  const isGreenBayArea = (!isFoxValleyArea && cityInfo.isGreenBay) || mentionsGreenBay;
+  const isDodgeArea = cityInfo.isDodgeCounty || (!cityInfo.isFoxValley && !cityInfo.isGreenBay && mentionsDodgeCounty);
+  const isFoxValleyArea = !isDodgeArea && (cityInfo.isFoxValley || (!cityInfo.isGreenBay && mentionsFoxValley));
+  const isGreenBayArea = !isDodgeArea && !isFoxValleyArea && (cityInfo.isGreenBay || mentionsGreenBay);
   const isMultiCity = Boolean(
-    mentionsFoxValley ||
-    mentionsGreenBay ||
+    isDodgeArea ||
+    isFoxValleyArea ||
+    isGreenBayArea ||
     mentionsWideRegion ||
-    detectedCities.length >= 2 ||
-    cityInfo.isFoxValley ||
-    cityInfo.isGreenBay
+    detectedCities.length >= 2
   );
 
-  const metroDefaults = isFoxValleyArea
-    ? ['Appleton', 'Oshkosh', 'Neenah', 'Menasha', 'Kaukauna', 'Kimberly', 'Little Chute', 'Fond du Lac']
-    : (isGreenBayArea
-      ? ['Green Bay', 'De Pere', 'Howard', 'Ashwaubenon', 'Suamico', 'Allouez', 'Bellevue', 'Pulaski']
-      : cityInfo.schemaCities);
+  const metroDefaults = isDodgeArea
+    ? ['Fox Lake', 'Beaver Dam', 'Waupun', 'Randolph', 'Horicon', 'Mayville', 'Markesan', 'Ripon']
+    : (isFoxValleyArea
+      ? ['Appleton', 'Oshkosh', 'Neenah', 'Menasha', 'Kaukauna', 'Kimberly', 'Little Chute', 'Fond du Lac']
+      : (isGreenBayArea
+        ? ['Green Bay', 'De Pere', 'Howard', 'Ashwaubenon', 'Suamico', 'Allouez', 'Bellevue', 'Pulaski']
+        : cityInfo.schemaCities));
 
   const orderedCities = [];
   const addCity = (name) => {
@@ -601,31 +619,44 @@ function resolveServiceAreaProfile(rawCity, lead = {}, researchData = {}) {
     }
   };
   addCity(cityInfo.cityOnly);
-  detectedCities.forEach(addCity);
+  if (!isDodgeArea) {
+    detectedCities.forEach(addCity);
+  }
   metroDefaults.forEach(addCity);
   const servedCities = orderedCities.slice(0, 8);
 
-  const regionAreaName = isFoxValleyArea
-    ? 'Fox Valley, WI'
-    : (isGreenBayArea ? 'Greater Green Bay, WI' : 'Northeast Wisconsin');
+  const regionAreaName = isDodgeArea
+    ? 'Fox Lake, WI'
+    : (isFoxValleyArea
+      ? 'Fox Valley, WI'
+      : (isGreenBayArea ? 'Greater Green Bay, WI' : `${cityInfo.cityOnly}, WI`));
 
-  const displayAreaShort = isMultiCity ? regionAreaName : cityInfo.cityState;
-  const headlineLocation = isMultiCity
-    ? (isFoxValleyArea ? 'the Fox Valley' : (isGreenBayArea ? 'Greater Green Bay' : 'Northeast Wisconsin'))
-    : cityInfo.cityOnly;
-  const heroBadgeArea = (isMultiCity && !cityInfo.isRegionCity)
-    ? `${regionAreaName} • Based in ${cityInfo.cityOnly}`
-    : cityInfo.cityState;
+  const displayAreaShort = isDodgeArea
+    ? 'Fox Lake, WI'
+    : (isMultiCity ? regionAreaName : cityInfo.cityState);
+  const headlineLocation = isDodgeArea
+    ? 'Fox Lake, WI'
+    : (isMultiCity
+      ? (isFoxValleyArea ? 'the Fox Valley' : (isGreenBayArea ? 'Greater Green Bay' : `${cityInfo.cityOnly} & Surrounding WI`))
+      : cityInfo.cityOnly);
+  const heroBadgeArea = isDodgeArea
+    ? 'Fox Lake, WI & Dodge County'
+    : ((isMultiCity && !cityInfo.isRegionCity)
+      ? `${regionAreaName} • Based in ${cityInfo.cityOnly}`
+      : cityInfo.cityState);
   const topCitiesList = servedCities.slice(0, 6).join(', ');
-  const serviceAreaSummary = isMultiCity
-    ? `${regionAreaName} (${topCitiesList} & surrounding areas)`
-    : `${cityInfo.cityState} & surrounding areas`;
+  const serviceAreaSummary = isDodgeArea
+    ? `Fox Lake, WI & Dodge County (${topCitiesList} & surrounding areas)`
+    : (isMultiCity
+      ? `${regionAreaName} (${topCitiesList} & surrounding areas)`
+      : `${cityInfo.cityState} & surrounding areas`);
 
   return {
     ...cityInfo,
     hqCityOnly: cityInfo.cityOnly,
     hqCityState: cityInfo.cityState,
     isMultiCity,
+    isDodgeArea,
     isFoxValleyArea,
     isGreenBayArea,
     regionAreaName,
@@ -759,7 +790,7 @@ function getTradeCopyProfile(trade, bizName, rawCity, serviceArea, areaProfile =
   const cityInfo = areaProfile || formatCityState(rawCity);
   const isMulti = Boolean(areaProfile && areaProfile.isMultiCity);
   const regionShortName = isMulti
-    ? (areaProfile.isFoxValleyArea ? 'Fox Valley' : (areaProfile.isGreenBayArea ? 'Greater Green Bay' : 'Northeast Wisconsin'))
+    ? (areaProfile.isDodgeArea ? 'Fox Lake, WI' : (areaProfile.isFoxValleyArea ? 'Fox Valley' : (areaProfile.isGreenBayArea ? 'Greater Green Bay' : 'Northeast Wisconsin')))
     : cityInfo.cityOnly;
   const cityOnly = regionShortName;
   const city = isMulti ? areaProfile.displayAreaShort : cityInfo.cityState;
