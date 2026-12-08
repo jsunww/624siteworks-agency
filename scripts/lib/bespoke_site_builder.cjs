@@ -508,19 +508,125 @@ function formatCityState(cityStr) {
     .replace(/,\s*Wisconsin\b/gi, '')
     .replace(/\bfox\s+valley\b/gi, 'Fox Valley')
     .trim() || 'Appleton';
-  const isFoxValley = /appleton|neenah|menasha|kaukauna|kimberly|little chute|oshkosh|fox valley/i.test(cityOnly);
-  const isGreenBay = /green bay|de pere|howard|suamico|new franken|ashwaubenon|pulaski|luxemburg/i.test(cityOnly);
-  const isRegionCity = /^fox\s+valley$/i.test(cityOnly);
+  const isFoxValley = /appleton|neenah|menasha|kaukauna|kimberly|little chute|grand chute|oshkosh|omro|winneconne|hortonville|greenville|fond du lac|fox valley|fox cities/i.test(cityOnly);
+  const isGreenBay = /green bay|de pere|howard|suamico|new franken|ashwaubenon|allouez|bellevue|pulaski|luxemburg|wrightstown/i.test(cityOnly);
+  const isRegionCity = /^fox\s+(?:valley|cities)$/i.test(cityOnly);
   return {
     cityOnly,
     cityState: `${cityOnly}, WI`,
     isFoxValley,
     isGreenBay,
+    isRegionCity,
     regionShort: isFoxValley ? 'Fox Valley & NE Wisconsin' : (isGreenBay ? 'Greater Green Bay & NE Wisconsin' : 'Northeast Wisconsin'),
     regionLabel: isRegionCity ? 'Fox Valley' : (isFoxValley ? `${cityOnly} & Fox Valley` : `${cityOnly} & Northeast Wisconsin`),
     schemaCities: isGreenBay
-      ? ['Green Bay', 'De Pere', 'Howard', 'Ashwaubenon']
-      : Array.from(new Set(isRegionCity ? ['Appleton', 'Neenah', 'Menasha', 'Kaukauna'] : [cityOnly, 'Appleton', 'Neenah', 'Menasha', 'Kaukauna'])).slice(0, 4)
+      ? ['Green Bay', 'De Pere', 'Howard', 'Ashwaubenon', 'Suamico', 'Allouez', 'Bellevue', 'Pulaski']
+      : Array.from(new Set(isRegionCity
+          ? ['Appleton', 'Oshkosh', 'Neenah', 'Menasha', 'Kaukauna', 'Kimberly', 'Little Chute', 'Green Bay']
+          : [cityOnly, 'Appleton', 'Neenah', 'Menasha', 'Kaukauna', 'Kimberly', 'Little Chute', 'Oshkosh']
+        )).slice(0, 8)
+  };
+}
+
+const KNOWN_NE_WI_CITIES = [
+  'Appleton', 'Oshkosh', 'Neenah', 'Menasha', 'Kaukauna', 'Kimberly', 'Little Chute',
+  'Grand Chute', 'Greenville', 'Hortonville', 'Combined Locks', 'Sherwood', 'Harrison',
+  'Omro', 'Winneconne', 'Fond du Lac', 'New London', 'Waupaca', 'Freedom', 'Seymour',
+  'Green Bay', 'De Pere', 'Howard', 'Ashwaubenon', 'Suamico', 'Allouez', 'Bellevue',
+  'Pulaski', 'Luxemburg', 'New Franken', 'Wrightstown', 'Manitowoc', 'Two Rivers',
+  'Chilton', 'Brillion', 'Sheboygan', 'Shawano', 'Oconto', 'Marinette'
+];
+
+/**
+ * Extracts multi-city / regional service coverage from real Google snippets, scraped website text,
+ * and sheet metadata while locking the primary HQ city for Google Map Pack NAP alignment.
+ */
+function resolveServiceAreaProfile(rawCity, lead = {}, researchData = {}) {
+  const cityInfo = formatCityState(rawCity);
+  const evidenceText = [
+    lead.serviceArea || '',
+    lead.siteIssues || '',
+    lead.notes || '',
+    lead.vibe || '',
+    ...(Array.isArray(researchData?.snippets) ? researchData.snippets : []),
+    researchData?.knowledgeGraph?.description || '',
+    researchData?.scrapedSite?.title || '',
+    researchData?.scrapedSite?.description || '',
+    researchData?.scrapedSite?.pageText || '',
+    researchData?.scrapedSite?.rawText || ''
+  ].join(' ');
+
+  const detectedCities = [];
+  for (const c of KNOWN_NE_WI_CITIES) {
+    const rx = new RegExp(`\\b${c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+    if (rx.test(evidenceText)) {
+      detectedCities.push(c);
+    }
+  }
+
+  const mentionsFoxValley = /\b(fox\s*valley|fox\s*cities|winnebago\s*county|outagamie\s*county|calumet\s*county)\b/i.test(evidenceText);
+  const mentionsGreenBay = /\b(greater\s+green\s+bay|brown\s*county|green\s*bay\s+area)\b/i.test(evidenceText);
+  const mentionsWideRegion = /\b(northeast\s*wisconsin|ne\s+wisconsin|surrounding\s+(?:areas?|communities|cities|towns)|tri-?county|all\s+of\s+the\s+fox)\b/i.test(evidenceText);
+
+  const isFoxValleyArea = cityInfo.isFoxValley || mentionsFoxValley;
+  const isGreenBayArea = (!isFoxValleyArea && cityInfo.isGreenBay) || mentionsGreenBay;
+  const isMultiCity = Boolean(
+    mentionsFoxValley ||
+    mentionsGreenBay ||
+    mentionsWideRegion ||
+    detectedCities.length >= 2 ||
+    cityInfo.isFoxValley ||
+    cityInfo.isGreenBay
+  );
+
+  const metroDefaults = isFoxValleyArea
+    ? ['Appleton', 'Oshkosh', 'Neenah', 'Menasha', 'Kaukauna', 'Kimberly', 'Little Chute', 'Fond du Lac']
+    : (isGreenBayArea
+      ? ['Green Bay', 'De Pere', 'Howard', 'Ashwaubenon', 'Suamico', 'Allouez', 'Bellevue', 'Pulaski']
+      : cityInfo.schemaCities);
+
+  const orderedCities = [];
+  const addCity = (name) => {
+    if (!name || /^fox\s+(?:valley|cities)$/i.test(name)) return;
+    if (!orderedCities.some(existing => existing.toLowerCase() === name.toLowerCase())) {
+      orderedCities.push(name);
+    }
+  };
+  addCity(cityInfo.cityOnly);
+  detectedCities.forEach(addCity);
+  metroDefaults.forEach(addCity);
+  const servedCities = orderedCities.slice(0, 8);
+
+  const regionAreaName = isFoxValleyArea
+    ? 'Fox Valley, WI'
+    : (isGreenBayArea ? 'Greater Green Bay, WI' : 'Northeast Wisconsin');
+
+  const displayAreaShort = isMultiCity ? regionAreaName : cityInfo.cityState;
+  const headlineLocation = isMultiCity
+    ? (isFoxValleyArea ? 'the Fox Valley' : (isGreenBayArea ? 'Greater Green Bay' : 'Northeast Wisconsin'))
+    : cityInfo.cityOnly;
+  const heroBadgeArea = (isMultiCity && !cityInfo.isRegionCity)
+    ? `${regionAreaName} • Based in ${cityInfo.cityOnly}`
+    : cityInfo.cityState;
+  const topCitiesList = servedCities.slice(0, 6).join(', ');
+  const serviceAreaSummary = isMultiCity
+    ? `${regionAreaName} (${topCitiesList} & surrounding areas)`
+    : `${cityInfo.cityState} & surrounding areas`;
+
+  return {
+    ...cityInfo,
+    hqCityOnly: cityInfo.cityOnly,
+    hqCityState: cityInfo.cityState,
+    isMultiCity,
+    isFoxValleyArea,
+    isGreenBayArea,
+    regionAreaName,
+    displayAreaShort,
+    headlineLocation,
+    heroBadgeArea,
+    servedCities,
+    detectedCities,
+    serviceAreaSummary
   };
 }
 
@@ -640,11 +746,15 @@ function getComparisonFactors(trade, bizName = '') {
   return COMPARISON_FACTORS_BY_TRADE[getTradeKey(trade, bizName)] || COMPARISON_FACTORS_BY_TRADE.generic;
 }
 
-function getTradeCopyProfile(trade, bizName, rawCity, serviceArea) {
+function getTradeCopyProfile(trade, bizName, rawCity, serviceArea, areaProfile = null) {
   const key = getTradeKey(trade, bizName);
-  const cityInfo = formatCityState(rawCity);
-  const cityOnly = cityInfo.cityOnly;
-  const city = cityInfo.cityState;
+  const cityInfo = areaProfile || formatCityState(rawCity);
+  const isMulti = Boolean(areaProfile && areaProfile.isMultiCity);
+  const regionShortName = isMulti
+    ? (areaProfile.isFoxValleyArea ? 'Fox Valley' : (areaProfile.isGreenBayArea ? 'Greater Green Bay' : 'Northeast Wisconsin'))
+    : cityInfo.cityOnly;
+  const cityOnly = regionShortName;
+  const city = isMulti ? areaProfile.displayAreaShort : cityInfo.cityState;
   const cleanRawTrade = (trade || 'Home Service').replace(/\s*contractor\b/gi, '').trim() || 'Home Service';
   const defaultDisplayTrade = cleanRawTrade.replace(/\b\w/g, c => c.toUpperCase());
 
@@ -2586,12 +2696,13 @@ Return ONLY JSON: {"pass": true/false, "hasWatermark": true/false, "hasCompetito
   async function synthesizeBespokeBranding(lead, tradeInfo, researchData, classification = null) {
     const bizName = lead.businessName;
     const trade = classification?.industryName || tradeInfo.trade;
-    const cityInfo = formatCityState(tradeInfo.city);
+    const areaProfile = resolveServiceAreaProfile(tradeInfo.city, lead, researchData);
+    const cityInfo = areaProfile;
     const city = cityInfo.cityState;
     const tradeKey = classification?.matchedBuiltInTrade
       ? getTradeKey(classification.matchedBuiltInTrade, '')
       : getTradeKey(trade, bizName);
-    const copyProfile = getTradeCopyProfile(trade, bizName, city, lead.serviceArea);
+    const copyProfile = getTradeCopyProfile(trade, bizName, city, areaProfile.serviceAreaSummary, areaProfile);
     if (classification?.industryName) {
       copyProfile.displayTrade = classification.industryName;
     }
@@ -2600,7 +2711,7 @@ Return ONLY JSON: {"pass": true/false, "hasWatermark": true/false, "hasCompetito
       : (Array.isArray(classification?.services) && classification.services.length >= 3 ? classification.services : []);
     const seedLayout = resolveDesignProfile('', bizName, tradeKey, getSlugSeed(bizName)).layoutStyle;
 
-    logSub(`Synthesizing tailored visual identity and color scheme for "${bizName}"...`);
+    logSub(`Synthesizing tailored visual identity and color scheme for "${bizName}" (${areaProfile.isMultiCity ? `Multi-City: ${areaProfile.regionAreaName}, HQ ${areaProfile.hqCityOnly}` : city})...`);
 
     const prompt = `You are an elite creative director and local service business brand strategist.
 Create a COMPLETELY UNIQUE, highly authentic brand identity and color palette tailored specifically for this local business so their website does NOT look like any other template.
@@ -2608,7 +2719,8 @@ Create a COMPLETELY UNIQUE, highly authentic brand identity and color palette ta
 BUSINESS CONTEXT:
 - Business Name: ${bizName}
 - Trade / Specialty: ${trade}
-- City / Area: ${city} (${cityInfo.regionLabel})
+- Headquarters City: ${city}
+- Full Service Area: ${areaProfile.isMultiCity ? `${areaProfile.regionAreaName} — serving ${areaProfile.servedCities.join(', ')}` : `${city} (${cityInfo.regionLabel})`}
 - Rating & Reviews: ${lead.ratingReviews || `Top-Rated Local ${copyProfile.displayTrade}`}
 - Current Domain / Web: ${lead.domainStatus || 'None'}
 - Real Extracted Colors: ${researchData.extractedColors?.join(', ') || 'None found'}
@@ -2616,7 +2728,7 @@ BUSINESS CONTEXT:
 - Real Detected Services from Website: ${researchData.realServices?.map(s => s.name).join(', ') || (validLeadServices.length ? validLeadServices.map(s => s.name).join(', ') : 'None')}
 - Recommended Core Service Categories for ${copyProfile.displayTrade}: ${copyProfile.fallbackServices.map(s => s.name).join(', ')}
 - Web Search Snippets & Facts: ${(researchData.snippets || []).slice(0, 6).join(' -- ')}
-- Existing Vibe Notes: ${hasGenericPlaceholderVibe(lead.vibe) ? `Tailor authentically to ${copyProfile.displayTrade} in ${cityInfo.cityOnly}` : (lead.vibe || `Tailor to their brand name and ${copyProfile.displayTrade} trade`)}
+- Existing Vibe Notes: ${hasGenericPlaceholderVibe(lead.vibe) ? `Tailor authentically to ${copyProfile.displayTrade} across ${areaProfile.headlineLocation}` : (lead.vibe || `Tailor to their brand name and ${copyProfile.displayTrade} trade`)}
 
 RULES FOR AESTHETICS & DIFFERENTIATION:
 1. DO NOT use generic blue-slate if their name or trade suggests something more specific.
@@ -2635,7 +2747,12 @@ RULES FOR AESTHETICS & DIFFERENTIATION:
    - 'bold-editorial-grid': Off-white minimalist nav + 50/50 split charcoal/unwashed-photo hero with DM Sans typography and flat stone bento cards.
    - 'shield-banner-estimator': High-contrast split hero with Space Grotesk geometric display type and floating inline estimate form card right in the hero fold.
    - 'split-hero-timber': Warm residential craft split-hero with Plus Jakarta Sans typography and rounded showcase frame (fencing, decking, landscaping, tree care).
-5. STRICT NICHE-ACCURATE COPY: Every headline, tagline, ownerStory, service name, service description, and calculatorOption MUST sound natural and authentic to "${copyProfile.displayTrade}" in ${cityInfo.cityOnly}. NEVER use out-of-place boilerplate words like "installations", "fabrication", "freeze-thaw cycles", "cold-climate structural tolerances", or "thin materials" for service trades like Tree Service, Landscaping, Plumbing, or Electrical where those terms do not fit.
+5. STRICT NICHE-ACCURATE & REGIONAL SERVICE AREA COPY:
+   - Every headline, tagline, ownerStory, service name, service description, and calculatorOption MUST sound natural and authentic to "${copyProfile.displayTrade}".
+   - ${areaProfile.isMultiCity
+      ? `MULTI-CITY SERVICE AREA: This business is based in ${cityInfo.cityOnly} but serves ALL of ${areaProfile.regionAreaName} (${areaProfile.servedCities.slice(0, 6).join(', ')}). Write the main "tagline" for "${areaProfile.headlineLocation}" (e.g. "Across ${areaProfile.headlineLocation}") — DO NOT lock the main hero tagline to only "${cityInfo.cityOnly}"! In "ownerStory", note they are based in ${cityInfo.cityOnly} while serving homeowners and businesses across ${areaProfile.servedCities.slice(0, 5).join(', ')} and ${areaProfile.headlineLocation}.`
+      : `Mention ${cityInfo.cityOnly} and ${cityInfo.regionLabel} naturally for local relevance.`}
+   - NEVER use out-of-place boilerplate words like "installations", "fabrication", "freeze-thaw cycles", "cold-climate structural tolerances", or "thin materials" for service trades like Tree Service, Landscaping, Plumbing, or Electrical where those terms do not fit.
 6. Modern Design System Rules (STRICT — NO SERIF FONTS):
    - Pure white (#FFFFFF) main body with alternating ultra-light tint (#F8FAFC or #F1F5F9) sections.
    - High-contrast dark grounding sections: navigation header, mid-page CTA banner, and footer should use deep rich charcoal/navy (#0F172A or #111827).
@@ -2660,11 +2777,11 @@ Return ONLY valid JSON matching this schema:
     "textPrimary": "#111827",
     "textSecondary": "#475569"
   },
-  "tagline": "Punchy local headline tailored strictly to ${copyProfile.displayTrade} in ${cityInfo.cityOnly}",
-  "ownerStory": "2-3 authentic sentences about their local roots in ${cityInfo.regionLabel} and specialized ${copyProfile.displayTrade.toLowerCase()} work.",
+  "tagline": "Punchy regional headline tailored strictly to ${copyProfile.displayTrade} across ${areaProfile.headlineLocation} (do not narrow to a single town if multi-city)",
+  "ownerStory": "2-3 authentic sentences noting they are based in ${cityInfo.cityOnly} while serving ${areaProfile.servedCities.slice(0, 5).join(', ')} and ${areaProfile.headlineLocation}.",
   "calculatorOptions": ["Specific ${copyProfile.displayTrade} Service 1", "Service 2", "Service 3", "Service 4"],
   "services": [
-    { "name": "Specific ${copyProfile.displayTrade} Service 1", "desc": "2 punchy sentences with ${cityInfo.cityOnly} local keywords.", "badge": "Most Popular" },
+    { "name": "Specific ${copyProfile.displayTrade} Service 1", "desc": "2 punchy sentences referencing ${areaProfile.headlineLocation} and local quality.", "badge": "Most Popular" },
     { "name": "Specific ${copyProfile.displayTrade} Service 2", "desc": "2 punchy sentences emphasizing safety, reliability, and results.", "badge": "Residential & Commercial" },
     { "name": "Specific ${copyProfile.displayTrade} Service 3", "desc": "2 punchy sentences highlighting estimates, cleanup, or specialized equipment.", "badge": "Free Estimates" }
   ]
@@ -3195,17 +3312,23 @@ Return ONLY valid JSON matching this schema:
     const phone = lead.phone || agencyPhone;
     const cleanPhone = phone.replace(/[^\d+]/g, '');
     const email = (lead.email && lead.email !== 'No email found') ? lead.email : '';
-    const cityInfo = formatCityState(tradeInfo.city);
+    const areaProfile = resolveServiceAreaProfile(tradeInfo.city, lead, researchData);
+    const cityInfo = areaProfile;
     const city = cityInfo.cityState;
     const trade = branding.classification?.industryName || tradeInfo.trade;
     const tradeKey = branding.classification?.matchedBuiltInTrade
       ? getTradeKey(branding.classification.matchedBuiltInTrade, '')
       : getTradeKey(trade, bizName);
-    const rawServiceArea = lead.serviceArea || '';
-    const serviceArea = (!rawServiceArea || (!cityInfo.isFoxValley && /^fox valley & northeast wisconsin \(appleton/i.test(rawServiceArea)))
-      ? `${cityInfo.regionShort} (${cityInfo.schemaCities.join(', ')})`
-      : rawServiceArea;
-    const cp = { ...getTradeCopyProfile(trade, bizName, city, serviceArea) };
+    const serviceArea = areaProfile.serviceAreaSummary;
+    const cp = { ...getTradeCopyProfile(trade, bizName, city, serviceArea, areaProfile) };
+    if (areaProfile.isMultiCity && areaProfile.isFoxValleyArea) {
+      const polishFv = (s) => typeof s === 'string' ? s.replace(/\b(in|across)\s+Fox Valley\b/g, '$1 the Fox Valley') : s;
+      cp.fallbackTagline = polishFv(cp.fallbackTagline);
+      cp.heroCardFallbackTitle = polishFv(cp.heroCardFallbackTitle);
+      if (Array.isArray(cp.fallbackServices)) {
+        cp.fallbackServices = cp.fallbackServices.map(s => ({ ...s, desc: polishFv(s.desc) }));
+      }
+    }
     const cls = branding.classification || null;
     if (cls) {
       if (cls.industryName) cp.displayTrade = cls.industryName;
@@ -3698,7 +3821,7 @@ Return ONLY valid JSON matching this schema:
               </div>
             ` : ''}
             <p class="text-xs pt-4" style="color: ${footerTextMuted};">
-              &copy; ${new Date().getFullYear()} ${escapeHtml(bizName)}. Proudly serving ${escapeHtml(cityInfo.cityOnly)} and Northeast Wisconsin.
+              &copy; ${new Date().getFullYear()} ${escapeHtml(bizName)}. ${areaProfile.isMultiCity ? `Based in ${escapeHtml(city)} &bull; Serving ${escapeHtml(areaProfile.servedCities.slice(0, 6).join(', '))} &amp; ${escapeHtml(areaProfile.regionAreaName)}.` : `Proudly serving ${escapeHtml(cityInfo.cityOnly)} and Northeast Wisconsin.`}
             </p>
           </div>
           <div>
@@ -3763,7 +3886,20 @@ Return ONLY valid JSON matching this schema:
           "telephone": phone,
           "email": email,
           "url": `https://${slug}.pages.dev/`,
-          "areaServed": cityInfo.schemaCities.map(c => ({ "@type": "City", "name": c })),
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": areaProfile.hqCityOnly,
+            "addressRegion": "WI",
+            "addressCountry": "US"
+          },
+          "areaServed": [
+            ...areaProfile.servedCities.map(c => ({
+              "@type": "City",
+              "name": c,
+              "containedInPlace": { "@type": "State", "name": "Wisconsin" }
+            })),
+            { "@type": "AdministrativeArea", "name": areaProfile.regionAreaName }
+          ],
           "sameAs": Object.values(socials).filter(Boolean)
         }
       ]
@@ -3949,7 +4085,7 @@ Return ONLY valid JSON matching this schema:
                 </div>
                 <div class="p-4 flex items-center justify-between text-xs font-semibold" style="border-top: 1px solid #F1F5F9;">
                   <span style="color: #111827;">${escapeHtml(cp.galleryCardPrefix)}${idx + 1}</span>
-                  <span style="color: ${lightSurfaceAccent};">${escapeHtml(city)}</span>
+                  <span style="color: ${lightSurfaceAccent};">${escapeHtml(areaProfile.heroBadgeArea)}</span>
                 </div>
               </div>
             `).join('')}
@@ -4064,7 +4200,7 @@ Return ONLY valid JSON matching this schema:
             <div class="sw-grid-split" style="margin-bottom: 2.75rem;">
               <div class="space-y-5">
                 <div class="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest" style="color: ${lightSurfaceAccent};">
-                  <span>&#9632;</span> <span>${escapeHtml(city)} &bull; ${escapeHtml(cp.displayTrade)}</span>
+                  <span>&#9632;</span> <span>${escapeHtml(areaProfile.heroBadgeArea)} &bull; ${escapeHtml(cp.displayTrade)}</span>
                 </div>
                 <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight brand-heading" style="color: #111827; line-height: 1.12;">
                   ${escapeHtml(activeTagline)}
@@ -4197,7 +4333,7 @@ Return ONLY valid JSON matching this schema:
             <div class="px-6 sm:px-10 lg:px-14 py-16 lg:py-24 flex flex-col justify-center space-y-6">
               <div class="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest" style="color: ${darkSurfaceAccent};">
                 <span class="w-2 h-2 rounded-full" style="background-color: ${darkSurfaceAccent};"></span>
-                <span>${escapeHtml(city)} &bull; ${escapeHtml(cp.displayTrade)}</span>
+                <span>${escapeHtml(areaProfile.heroBadgeArea)} &bull; ${escapeHtml(cp.displayTrade)}</span>
               </div>
               <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight brand-heading" style="color: #FFFFFF;">
                 ${escapeHtml(activeTagline)}
@@ -4284,7 +4420,7 @@ Return ONLY valid JSON matching this schema:
                 <span class="text-xs font-extrabold uppercase tracking-widest block mb-1" style="color: ${lightSurfaceAccent};">${escapeHtml(cp.galleryEyebrow)}</span>
                 <h2 class="text-3xl font-extrabold brand-heading" style="color: #111827;">${escapeHtml(cp.galleryHeading)}</h2>
               </div>
-              <p class="text-xs font-semibold uppercase tracking-wider" style="color: #57534E;">${escapeHtml(city)}</p>
+              <p class="text-xs font-semibold uppercase tracking-wider" style="color: #57534E;">${escapeHtml(areaProfile.displayAreaShort)}</p>
             </div>
             <div class="sw-mosaic-3">
               ${assetPaths.gallery.map((gUrl, idx) => `
@@ -4429,7 +4565,7 @@ Return ONLY valid JSON matching this schema:
               <p class="text-base leading-relaxed" style="color: #475569;">${escapeHtml(activeOwnerStory)}</p>
               <div class="p-6 sw-card border-l-4" style="border-left-color: var(--c-primary);">
                 <p class="text-sm italic font-medium" style="color: #111827;">"${escapeHtml(cp.aboutQuote)}"</p>
-                <p class="text-xs uppercase tracking-wider font-bold mt-3" style="color: ${lightSurfaceAccent};">${escapeHtml(city)}</p>
+                <p class="text-xs uppercase tracking-wider font-bold mt-3" style="color: ${lightSurfaceAccent};">${escapeHtml(areaProfile.displayAreaShort)}</p>
               </div>
             </div>
             <div class="sw-card shadow-2xl border-2" style="border-color: #E2E8F0;">
@@ -4546,13 +4682,18 @@ Return ONLY valid JSON matching this schema:
       `;
     }
 
+    const serviceAreaPillsHtml = areaProfile.servedCities.map((c, idx) => {
+      const isHq = idx === 0 && !areaProfile.isRegionCity;
+      return `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold border" style="${isHq ? `background-color: ${btnBgPrimary}; color: ${btnTextPrimary}; border-color: ${btnBgPrimary};` : 'background-color: #f8fafc; color: #1e293b; border-color: #cbd5e1;'}">${escapeHtml(c)}${isHq ? ', WI (HQ)' : ', WI'}</span>`;
+    }).join('');
+
     const indexHtml = `<!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${escapeHtml(bizName)} | ${escapeHtml(activeTagline)}</title>
-  <meta name="description" content="${escapeHtml(bizName)} delivers dependable ${escapeHtml(cp.displayTrade.toLowerCase())} in ${escapeHtml(city)} and Northeast Wisconsin. Free quotes, insured professionals. Call ${phone}.">
+  <meta name="description" content="${escapeHtml(bizName)} is based in ${escapeHtml(city)} and delivers dependable ${escapeHtml(cp.displayTrade.toLowerCase())} across ${escapeHtml(areaProfile.servedCities.slice(0, 5).join(', '))} and ${escapeHtml(areaProfile.regionAreaName)}. Free quotes. Call ${phone}.">
   <link rel="ard" href="/.well-known/ard.json">
   <link rel="canonical" href="https://${slug}.pages.dev/">
   <meta name="geo.region" content="US-WI">
@@ -4568,12 +4709,17 @@ Return ONLY valid JSON matching this schema:
   ${mainBodyLayoutHtml}
 
   <section id="ai-summary" class="py-12 border-y" style="background-color: #F8FAFC; border-color: #E2E8F0;">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="p-6 rounded-2xl bg-white border shadow-sm" style="border-color: #E2E8F0;">
-        <p class="text-xs font-bold uppercase tracking-wider mb-2" style="color: ${lightSurfaceAccent};">Company Summary for Property Owners</p>
-        <p class="text-sm leading-relaxed" style="color: #334155;">
-          <strong style="color: #111827;">${escapeHtml(bizName)}</strong> is a ${escapeHtml(cp.summaryRole)} headquartered in ${escapeHtml(city)}, providing dependable services across ${escapeHtml(serviceArea)}. Call <a href="tel:${cleanPhone}" class="font-bold underline" style="color: ${lightSurfaceAccent};">${escapeHtml(phone)}</a> for free on-site consultations and transparent pricing.
-        </p>
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="p-6 sm:p-8 rounded-2xl bg-white border shadow-sm space-y-4" style="border-color: #E2E8F0;">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider mb-1.5" style="color: ${lightSurfaceAccent};">Service Area &amp; Local Coverage</p>
+          <p class="text-sm leading-relaxed" style="color: #334155;">
+            <strong style="color: #111827;">${escapeHtml(bizName)}</strong> is a ${escapeHtml(cp.summaryRole)} headquartered in <strong style="color: #111827;">${escapeHtml(city)}</strong>, providing dependable services across ${escapeHtml(serviceArea)}. Call <a href="tel:${cleanPhone}" class="font-bold underline" style="color: ${lightSurfaceAccent};">${escapeHtml(phone)}</a> for free on-site consultations and transparent pricing.
+          </p>
+        </div>
+        <div class="pt-3 border-t flex flex-wrap gap-2" style="border-color: #e2e8f0;">
+          ${serviceAreaPillsHtml}
+        </div>
       </div>
     </div>
   </section>
@@ -4619,7 +4765,7 @@ Return ONLY valid JSON matching this schema:
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Services | ${escapeHtml(bizName)} — ${escapeHtml(cp.displayTrade)}</title>
-  <meta name="description" content="Explore ${escapeHtml(cp.displayTrade.toLowerCase())} services by ${escapeHtml(bizName)} in ${escapeHtml(city)}. Upfront pricing and dependable local service.">
+  <meta name="description" content="Explore ${escapeHtml(cp.displayTrade.toLowerCase())} services by ${escapeHtml(bizName)} across ${escapeHtml(areaProfile.regionAreaName)} (based in ${escapeHtml(city)}). Upfront pricing and dependable local service.">
   <link rel="ard" href="/.well-known/ard.json">
   <link rel="canonical" href="https://${slug}.pages.dev/services.html">
   ${headAnalyticsTagHtml}
@@ -4667,7 +4813,7 @@ Return ONLY valid JSON matching this schema:
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>About Us | ${escapeHtml(bizName)} — ${escapeHtml(cp.aboutPageTitleSuffix)}</title>
-  <meta name="description" content="Learn about ${escapeHtml(bizName)}, our local roots in ${escapeHtml(city)}, service standards, and customer reviews.">
+  <meta name="description" content="Learn about ${escapeHtml(bizName)}, based in ${escapeHtml(city)} and serving ${escapeHtml(areaProfile.regionAreaName)}. Local service standards and customer reviews.">
   <link rel="ard" href="/.well-known/ard.json">
   <link rel="canonical" href="https://${slug}.pages.dev/about.html">
   ${headAnalyticsTagHtml}
@@ -4709,8 +4855,8 @@ Return ONLY valid JSON matching this schema:
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Contact ${escapeHtml(bizName)} | Free Estimate in ${escapeHtml(city)}</title>
-  <meta name="description" content="Contact ${escapeHtml(bizName)} in ${escapeHtml(city)}. Call ${phone} or request a free quote online.">
+  <title>Contact ${escapeHtml(bizName)} | Free Estimate Across ${escapeHtml(areaProfile.displayAreaShort)}</title>
+  <meta name="description" content="Contact ${escapeHtml(bizName)}, based in ${escapeHtml(city)} and serving ${escapeHtml(areaProfile.servedCities.slice(0, 5).join(', '))}. Call ${phone} or request a free quote online.">
   <link rel="ard" href="/.well-known/ard.json">
   <link rel="canonical" href="https://${slug}.pages.dev/contact.html">
   ${headAnalyticsTagHtml}
