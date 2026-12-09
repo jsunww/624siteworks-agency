@@ -1,0 +1,41 @@
+{
+  "industryName": "Carpenter",
+  "industrySlug": "carpenter",
+  "slots": {
+    "hero": {
+      "file": "hero.jpg",
+      "query": "Carpenter professional local service wide editorial photography",
+      "sourceUrl": "https://ca-times.brightspotcdn.com/dims4/default/0fa572c/2147483647/strip/true/crop/8192x5461+0+1/resize/1200x800!/quality/75/?url=https%3A%2F%2Fcalifornia-times-brightspot.s3.amazonaws.com%2Fa4%2Fc2%2Fda6b1d064af9a70062bea58eaaea%2F1552296-wk-guide-to-woodworking-636.jpg",
+      "visionSubject": "carpenters working on wooden furniture",
+      "cachedAt": "2026-12-08T12:18:38.093Z"
+    },
+    "about": {
+      "file": "about.jpg",
+      "query": "Carpenter equipment technician local business clean photo",
+      "sourceUrl": "https://abcsocal.org/wp-content/uploads/2026/05/dd28e422-1947-4932-b8c4-d72f732fe20b.png",
+      "visionSubject": "two carpenters reviewing blueprints outdoors",
+      "cachedAt": "2026-12-08T12:18:41.765Z"
+    },
+    "service-1": {
+      "file": "service-1.jpg",
+      "query": "Custom Decking & Integrated Rail Lighting Carpenter clean photo",
+      "sourceUrl": "https://knoxvilledesignerdecks.com/wp-content/uploads/2025/04/LED-under-rail-lighting.jpg",
+      "visionSubject": "Custom wooden deck with integrated lighting railing",
+      "cachedAt": "2026-12-08T12:18:47.076Z"
+    },
+    "service-2": {
+      "file": "service-2.jpg",
+      "query": "Kitchen & Basement Remodeling Carpenter installation photo",
+      "sourceUrl": "https://allpurposeremodelers.com/images/remodel-kitchen-cabinets.webp",
+      "visionSubject": "carpenter working on kitchen remodeling",
+      "cachedAt": "2026-12-08T12:19:28.367Z"
+    },
+    "service-3": {
+      "file": "service-3.jpg",
+      "query": "Siding, Windows & Structural Wood Repairs Carpenter residential photo",
+      "sourceUrl": "https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-42788/1784819212085_Craftsman-dry-fitting-historic-wooden-window-trim.jpeg",
+      "visionSubject": "carpenter installing window trim and siding",
+      "cachedAt": "2026-12-08T12:19:32.966Z"
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "industryName": "Auto Repair Shop",
+  "industrySlug": "auto-repair-shop",
+  "slots": {
+    "hero": {
+      "file": "hero.jpg",
+      "query": "professional mechanic working on vehicle engine inside clean auto repair shop",
+      "sourceUrl": "https://imagedelivery.net/CPOLO22oU979LyWGOcoKnQ/kke-blog-cover-148-engine-bay-cleaning-car-detailing-sop-guide-2024/public",
+      "visionSubject": "mechanic cleaning car engine bay",
+      "cachedAt": "2026-12-07T21:39:56.417Z"
+    },
+    "about": {
+      "file": "about.jpg",
+      "query": "modern automotive diagnostic equipment connected to car in local repair garage",
+      "sourceUrl": "https://launchtechusa.com/wp-content/uploads/2026/04/unnamed-1.webp",
+      "visionSubject": "Mechanic with diagnostic tablet and tools",
+      "cachedAt": "2026-12-07T21:40:08.655Z"
+    },
+    "service-1": {
+      "file": "service-1.jpg",
+      "query": "mechanic inspecting car brakes and suspension on hydraulic lift",
+      "sourceUrl": "https://instamek.com/_astro/service-suspension-v5.BrxqyPxj_hvrmM.png",
+      "visionSubject": "Mechanic inspecting car suspension",
+      "cachedAt": "2026-12-07T21:40:19.776Z"
+    },
+    "service-2": {
+      "file": "service-2.jpg",
+      "query": "new tires stacked in modern automotive service center",
+      "sourceUrl": "https://preview.redd.it/finally-got-the-tires-to-replace-this-but-walmart-wont-do-v0-vh1yjw2bxjyg1.jpg?width=640&crop=smart&auto=webp&s=7b96241c49e8c9fe0a17ceffc87946bd4b3565fb",
+      "visionSubject": "stack of new car tires",
+      "cachedAt": "2026-12-07T21:40:32.547Z"
+    },
+    "service-3": {
+      "file": "service-3.jpg",
+      "query": "mechanic performing oil change and engine fluid check",
+      "sourceUrl": "https://rexburgcarshop.com/wp-content/uploads/sites/2/2023/03/Fluid-change-oil-change.jpg",
+      "visionSubject": "Mechanic pouring windshield wiper fluid",
+      "cachedAt": "2026-12-07T21:40:37.201Z"
+    }
+  }
+}

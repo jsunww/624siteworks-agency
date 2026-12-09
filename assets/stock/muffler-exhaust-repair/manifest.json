@@ -1,0 +1,41 @@
+{
+  "industryName": "Muffler & Exhaust Repair",
+  "industrySlug": "muffler-exhaust-repair",
+  "slots": {
+    "hero": {
+      "file": "hero.jpg",
+      "query": "mechanic working on vehicle exhaust system in professional auto repair shop",
+      "sourceUrl": "https://xkvracing.com/cdn/shop/articles/ChatGPT_Image_2026_6_18_14_26_40_d849d40d-8470-493b-ab3c-10199b5a5015.webp?v=1784857389&width=1000",
+      "visionSubject": "mechanic inspecting car exhaust system",
+      "cachedAt": "2026-12-07T21:38:39.207Z"
+    },
+    "about": {
+      "file": "about.jpg",
+      "query": "automotive technician inspecting vehicle muffler and exhaust pipes on hydraulic lift",
+      "sourceUrl": "http://xkvracing.com/cdn/shop/articles/Untitled_design_226f8b74-bdaa-45af-be0c-94593ced9984.webp?v=1777533263",
+      "visionSubject": "Mechanic repairing car exhaust system",
+      "cachedAt": "2026-12-07T21:38:45.407Z"
+    },
+    "service-1": {
+      "file": "service-1.jpg",
+      "query": "custom stainless steel vehicle exhaust pipes installed on car chassis",
+      "sourceUrl": "https://cdn11.bigcommerce.com/s-3z96a68zes/products/123/images/1610/SPINTECH_INSTALL-026__68230-c__00571.1781999114.750.500.png?c=2",
+      "visionSubject": "underbody view of custom vehicle exhaust",
+      "cachedAt": "2026-12-07T21:38:55.736Z"
+    },
+    "service-2": {
+      "file": "service-2.jpg",
+      "query": "mechanic welding muffler bracket on vehicle undercarriage",
+      "sourceUrl": "https://i.redd.it/6mmjuy1d5hy81.jpg",
+      "visionSubject": "underbody view of car exhaust system",
+      "cachedAt": "2026-12-07T21:38:59.784Z"
+    },
+    "service-3": {
+      "file": "service-3.jpg",
+      "query": "automotive catalytic converter inspection under vehicle lift",
+      "sourceUrl": "https://joeriscicasautorepairs.com/wp-content/uploads/2026/10/mechanic-checks-catalytic-converter-under-lift-1024x683.png",
+      "visionSubject": "Mechanic testing vehicle catalytic converter",
+      "cachedAt": "2026-12-07T21:39:08.384Z"
+    }
+  }
+}

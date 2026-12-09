@@ -1,0 +1,41 @@
+{
+  "industryName": "Handyman Services",
+  "industrySlug": "handyman-services",
+  "slots": {
+    "hero": {
+      "file": "hero.jpg",
+      "query": "professional handyman repairing wooden door frame in a bright home interior",
+      "sourceUrl": "https://vibe.filesafe.space/1788974232599305113/assets/d23895af-701b-44e7-a803-f91ce886bfb0.png",
+      "visionSubject": "Handyman installing door trim molding",
+      "cachedAt": "2026-12-08T12:13:23.484Z"
+    },
+    "about": {
+      "file": "about.jpg",
+      "query": "organizing tools and hardware in a neat service truck",
+      "sourceUrl": "https://justagirlandherblog.com/wp-content/uploads/2019/01/Tool-Shelves-Horizontal-680x453.jpg",
+      "visionSubject": "organized garage workshop with tool storage",
+      "cachedAt": "2026-12-08T12:14:17.826Z"
+    },
+    "service-1": {
+      "file": "service-1.jpg",
+      "query": "close up of handyman using power drill on home fixture",
+      "sourceUrl": "https://knobs.co/cdn/shop/articles/c8f34448f61a96472fde849148ccbf78.jpg?v=1785011061&width=1600",
+      "visionSubject": "Handyman installing a towel ring",
+      "cachedAt": "2026-12-08T12:14:23.492Z"
+    },
+    "service-2": {
+      "file": "service-2.jpg",
+      "query": "neatly organized custom wooden closet shelving and storage",
+      "sourceUrl": "https://i.etsystatic.com/34775946/r/il/405c92/4206951698/il_1080xN.4206951698_3r89.jpg",
+      "visionSubject": "Custom built-in white wardrobe closet",
+      "cachedAt": "2026-12-08T12:14:33.318Z"
+    },
+    "service-3": {
+      "file": "service-3.jpg",
+      "query": "handyman sanding and repairing wooden deck boards outside",
+      "sourceUrl": "https://cdn.shopify.com/s/files/1/0523/0408/5185/files/IMG_7820-819x1024.jpg?v=1757423526",
+      "visionSubject": "Person installing new deck boards",
+      "cachedAt": "2026-12-08T12:15:53.822Z"
+    }
+  }
+}

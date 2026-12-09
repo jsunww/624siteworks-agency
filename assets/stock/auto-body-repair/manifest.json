@@ -1,0 +1,41 @@
+{
+  "industryName": "Auto Body Repair Shop",
+  "industrySlug": "auto-body-repair",
+  "slots": {
+    "hero": {
+      "file": "hero.jpg",
+      "query": "professional auto body repair shop interior with cars under bright service lights",
+      "sourceUrl": "https://www.gonenglighting.com/wp-content/uploads/2025/04/car-workshop-LED-car-mending-lights.jpg",
+      "visionSubject": "orange car in repair shop",
+      "cachedAt": "2026-12-07T21:43:29.117Z"
+    },
+    "about": {
+      "file": "about.jpg",
+      "query": "mechanic using professional painting equipment in an auto body shop spray booth",
+      "sourceUrl": "https://lecollisioncenter.com/wp-content/uploads/2025/05/painting-service-1024x683.jpg",
+      "visionSubject": "worker spraying red car paint",
+      "cachedAt": "2026-12-07T21:43:38.397Z"
+    },
+    "service-1": {
+      "file": "service-1.jpg",
+      "query": "automotive technician inspecting vehicle frame damage in a body shop",
+      "sourceUrl": "https://www.celette.com/wp-content/uploads/2026/03/how-is-car-frame-damage-fixed.jpg",
+      "visionSubject": "mechanics inspecting underside of lifted car",
+      "cachedAt": "2026-12-07T21:43:46.634Z"
+    },
+    "service-2": {
+      "file": "service-2.jpg",
+      "query": "technician performing paintless dent removal on a car door panel",
+      "sourceUrl": "https://dentfixes.com/wp-content/uploads/2026/11/Technician-inspects-silver-car-door.webp",
+      "visionSubject": "Technician using dent removal light",
+      "cachedAt": "2026-12-07T21:43:51.754Z"
+    },
+    "service-3": {
+      "file": "service-3.jpg",
+      "query": "automotive painter wearing a respirator applying custom paint in a clean professional spray booth",
+      "sourceUrl": "https://fapco.com/wp-content/uploads/2026/02/auto-painter-wearing-full-protective-gear-in-paint-booth-800x400.jpg",
+      "visionSubject": "technician spraying paint on vehicle part",
+      "cachedAt": "2026-12-08T15:42:30.133Z"
+    }
+  }
+}

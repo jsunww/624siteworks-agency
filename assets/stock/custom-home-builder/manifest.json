@@ -1,0 +1,41 @@
+{
+  "industryName": "Custom Home Builder",
+  "industrySlug": "custom-home-builder",
+  "slots": {
+    "hero": {
+      "file": "hero.jpg",
+      "query": "modern newly constructed custom home exterior with professional landscaping and architecture",
+      "sourceUrl": "https://st.hzcdn.com/simgs/d611633908bb3e28_14-1613/_.jpg",
+      "visionSubject": "Modern custom home exterior twilight showcase",
+      "cachedAt": "2026-12-08T12:24:35.594Z"
+    },
+    "about": {
+      "file": "about.jpg",
+      "query": "custom home construction framing and architectural design planning on site",
+      "sourceUrl": "https://www.architecturecourses.org/sites/default/files/styles/image_1280x720/public/2026-03/house-framing-jobsite.jpg?itok=yee2ZBFk",
+      "visionSubject": "wooden framing of a house",
+      "cachedAt": "2026-12-08T12:24:40.363Z"
+    },
+    "service-1": {
+      "file": "service-1.jpg",
+      "query": "luxury custom residential home under construction with wooden framing and architecture",
+      "sourceUrl": "https://images.pexels.com/photos/37175862/pexels-photo-37175862.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+      "visionSubject": "wooden framing of a house",
+      "cachedAt": "2026-12-08T12:25:14.090Z"
+    },
+    "service-2": {
+      "file": "service-2.jpg",
+      "query": "architectural blueprints and house plans on a wooden drafting table with design tools",
+      "sourceUrl": "https://i5.walmartimages.com/asr/57ef2ac0-38f5-465b-a82a-a5f7e65778d2.5e820e59a4e022e440507c8ee0478b41.jpeg?odnHeight=768&odnWidth=768&odnBg=FFFFFF",
+      "visionSubject": "Architectural drafting tools and miniature furniture",
+      "cachedAt": "2026-12-08T12:25:37.307Z"
+    },
+    "service-3": {
+      "file": "service-3.jpg",
+      "query": "modern home interior kitchen and living room remodel in progress",
+      "sourceUrl": "https://media.houseandgarden.co.uk/photos/664cfe71a6cc2c329924f30a/master/w_1600%2Cc_limit/Shot-06-065_RT.jpg",
+      "visionSubject": "Custom remodeled kitchen with island",
+      "cachedAt": "2026-12-08T12:26:47.864Z"
+    }
+  }
+}

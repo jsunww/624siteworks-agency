@@ -1,7 +1,7 @@
 {
-  "lastRunIndex": 9,
-  "lastRunDate": "2026-11-18T12:15:30.066Z",
-  "totalSitesBuilt": 30,
+  "lastRunIndex": 2,
+  "lastRunDate": "2026-12-08T12:28:48.393Z",
+  "totalSitesBuilt": 60,
   "runs": [
     {
       "date": "2026-11-06T21:11:01.552Z",
@@ -239,6 +239,248 @@
         {
           "name": "Vienola Concrete",
           "url": "https://vienola-concrete.pages.dev",
+          "score": 96
+        }
+      ]
+    },
+    {
+      "date": "2026-11-19T12:12:02.526Z",
+      "niche": {
+        "trade": "Concrete",
+        "city": "Appleton, WI",
+        "query": "Concrete contractor, Appleton, WI"
+      },
+      "sitesBuilt": [
+        {
+          "name": "Thor Fischer Concrete LLC",
+          "url": "https://thor-fischer-concrete-llc.pages.dev",
+          "score": 96
+        },
+        {
+          "name": "Ace Custom Concrete",
+          "url": "https://ace-custom-concrete.pages.dev",
+          "score": 96
+        },
+        {
+          "name": "Bloy Concrete Contractors",
+          "url": "https://bloy-concrete-contractors.pages.dev",
+          "score": 92
+        },
+        {
+          "name": "Rob Giese Construction | Mr. Basement",
+          "url": "https://rob-giese-construction-mr-basement.pages.dev",
+          "score": 89
+        },
+        {
+          "name": "Kampo Electric",
+          "url": "https://kampo-electric.pages.dev",
+          "score": 78
+        }
+      ]
+    },
+    {
+      "date": "2026-11-23T12:28:17.803Z",
+      "niche": {
+        "trade": "Concrete",
+        "city": "Appleton, WI",
+        "query": "Concrete contractor, Appleton, WI"
+      },
+      "sitesBuilt": [
+        {
+          "name": "A² Landscaping",
+          "url": "https://a-landscaping.pages.dev",
+          "score": 96
+        },
+        {
+          "name": "R & R Concrete Construction",
+          "url": "https://r-r-concrete-construction.pages.dev",
+          "score": 96
+        },
+        {
+          "name": "Lightning Trailer Service & Weld",
+          "url": "https://lightning-trailer-service-weld.pages.dev",
+          "score": 92
+        },
+        {
+          "name": "Custom Concrete and Hardscapes",
+          "url": "https://custom-concrete-and-hardscapes.pages.dev",
+          "score": 92
+        },
+        {
+          "name": "Monster Tree Service of Northeast Wisconsin",
+          "url": "https://monster-tree-service-of-northeast-wisconsin.pages.dev",
+          "score": 90
+        }
+      ]
+    },
+    {
+      "date": "2026-11-24T12:13:44.788Z",
+      "niche": {
+        "trade": "Foundation Repair",
+        "city": "Oshkosh, WI",
+        "query": "Foundation repair contractor, Oshkosh, WI"
+      },
+      "sitesBuilt": [
+        {
+          "name": "Rodneys Tree Service LLP",
+          "url": "https://rodneys-tree-service-llp.pages.dev",
+          "score": 96
+        },
+        {
+          "name": "Looker Curb Appeal LLC",
+          "url": "https://looker-curb-appeal-llc.pages.dev",
+          "score": 96
+        },
+        {
+          "name": "John Skotzke Concrete Construction",
+          "url": "https://john-skotzke-concrete-construction.pages.dev",
+          "score": 96
+        },
+        {
+          "name": "Touchdown Roofing and Siding LLC",
+          "url": "https://touchdown-roofing-and-siding-llc.pages.dev",
+          "score": 86
+        },
+        {
+          "name": "Leon Concrete",
+          "url": "https://leon-concrete.pages.dev",
+          "score": 86
+        }
+      ]
+    },
+    {
+      "date": "2026-11-27T12:13:21.692Z",
+      "niche": {
+        "trade": "Foundation Repair",
+        "city": "Oshkosh, WI",
+        "query": "Foundation repair contractor, Oshkosh, WI"
+      },
+      "sitesBuilt": [
+        {
+          "name": "Hearthstone Siding Co",
+          "url": "https://hearthstone-siding-co.pages.dev",
+          "score": 94
+        }
+      ]
+    },
+    {
+      "date": "2026-12-01T12:12:02.917Z",
+      "niche": {
+        "trade": "Foundation Repair",
+        "city": "Oshkosh, WI",
+        "query": "Foundation repair contractor, Oshkosh, WI"
+      },
+      "sitesBuilt": [
+        {
+          "name": "Alex's Handyman Services LLC",
+          "url": "https://alex-s-handyman-services-llc.pages.dev",
+          "score": 96
+        }
+      ]
+    },
+    {
+      "date": "2026-12-04T12:14:21.714Z",
+      "niche": {
+        "trade": "Foundation Repair",
+        "city": "Oshkosh, WI",
+        "query": "Foundation repair contractor, Oshkosh, WI"
+      },
+      "sitesBuilt": [
+        {
+          "name": "All Aspects Concrete & Masonry, LLC",
+          "url": "https://all-aspects-concrete-masonry-llc.pages.dev",
+          "score": 90
+        },
+        {
+          "name": "Jeff Foust Excavating Inc",
+          "url": "https://jeff-foust-excavating-inc.pages.dev",
+          "score": 90
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07T12:09:30.247Z",
+      "niche": {
+        "trade": "Foundation Repair",
+        "city": "Oshkosh, WI",
+        "query": "Foundation repair contractor, Oshkosh, WI"
+      },
+      "sitesBuilt": [
+        {
+          "name": "White Valley Landscape LLC",
+          "url": "https://white-valley-landscape-llc.pages.dev",
+          "score": 92
+        },
+        {
+          "name": "Tiger Heating and Cooling",
+          "url": "https://tiger-heating-and-cooling.pages.dev",
+          "score": 90
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07T21:44:55.173Z",
+      "niche": {
+        "mode": "city_sweep",
+        "trade": "Any Local Business",
+        "city": "Appleton, WI",
+        "query": "local service businesses, Appleton, WI"
+      },
+      "sitesBuilt": [
+        {
+          "name": "Bay Exhaust Parts Inc",
+          "url": "https://bay-exhaust-parts-inc.pages.dev",
+          "score": 96
+        },
+        {
+          "name": "Gordy Automotive",
+          "url": "https://gordy-automotive.pages.dev",
+          "score": 96
+        },
+        {
+          "name": "Green Bay Heating & Air Conditioning repair service",
+          "url": "https://green-bay-heating-air-conditioning-repair-service.pages.dev",
+          "score": 96
+        },
+        {
+          "name": "Gracy's Auto Body",
+          "url": "https://gracy-s-auto-body.pages.dev",
+          "score": 90
+        }
+      ]
+    },
+    {
+      "date": "2026-12-08T12:28:48.393Z",
+      "niche": {
+        "mode": "city_sweep",
+        "trade": "Any Local Business",
+        "city": "Oshkosh, WI",
+        "query": "local contractors & service companies, Oshkosh, WI"
+      },
+      "sitesBuilt": [
+        {
+          "name": "Fix’D Home Solutions, LLC",
+          "url": "https://fix-d-home-solutions-llc.pages.dev",
+          "score": 96
+        },
+        {
+          "name": "Weber Construction, LLC",
+          "url": "https://weber-construction-llc.pages.dev",
+          "score": 96
+        },
+        {
+          "name": "Betters Fix It",
+          "url": "https://betters-fix-it.pages.dev",
+          "score": 84
+        },
+        {
+          "name": "RH Design Build, LLC",
+          "url": "https://rh-design-build-llc.pages.dev",
+          "score": 75
+        },
+        {
+          "name": "Full Range Maintenance",
+          "url": "https://full-range-maintenance.pages.dev",
           "score": 96
         }
       ]
