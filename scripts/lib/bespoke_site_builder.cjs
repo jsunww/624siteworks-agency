@@ -4179,12 +4179,22 @@ Return ONLY valid JSON matching this schema:
       </section>
     `;
 
+    const rawHeroOp = (typeof branding.heroOverlayOpacity === 'number' && !Number.isNaN(branding.heroOverlayOpacity))
+      ? Math.max(0, Math.min(0.98, branding.heroOverlayOpacity))
+      : null;
+    const indHeroGradient = rawHeroOp !== null
+      ? `linear-gradient(95deg, rgba(11,17,32,${rawHeroOp.toFixed(2)}) 0%, rgba(11,17,32,${(rawHeroOp * 0.85).toFixed(2)}) 55%, rgba(11,17,32,${(rawHeroOp * 0.55).toFixed(2)}) 100%)`
+      : `linear-gradient(95deg, rgba(11,17,32,0.95) 0%, rgba(11,17,32,0.88) 55%, rgba(11,17,32,0.62) 100%)`;
+    const shieldHeroGradient = rawHeroOp !== null
+      ? `linear-gradient(125deg, rgba(15,23,42,${rawHeroOp.toFixed(2)}) 0%, rgba(15,23,42,${(rawHeroOp * 0.82).toFixed(2)}) 60%, rgba(15,23,42,${(rawHeroOp * 0.62).toFixed(2)}) 100%)`
+      : `linear-gradient(125deg, rgba(15,23,42,0.96) 0%, rgba(15,23,42,0.90) 60%, rgba(15,23,42,0.80) 100%)`;
+
     let mainBodyLayoutHtml = '';
     if (layoutMode === 'industrial-contractor') {
       mainBodyLayoutHtml = `
-        <section class="relative py-20 lg:py-28 overflow-hidden text-white" style="background-color: #0B1120; color: #FFFFFF;">
-          <img src="${assetPaths.heroUrl}" srcset="${assetPaths.heroSmUrl || assetPaths.heroUrl} 640w, ${assetPaths.heroUrl} 1200w" sizes="100vw" alt="" aria-hidden="true" width="1200" height="750" fetchpriority="high" decoding="sync" class="absolute inset-0 w-full h-full object-cover pointer-events-none">
-          <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(95deg, rgba(11,17,32,0.95) 0%, rgba(11,17,32,0.88) 55%, rgba(11,17,32,0.62) 100%);"></div>
+        <section class="relative py-20 lg:py-28 overflow-hidden text-white sw-hero" style="background-color: #0B1120; color: #FFFFFF;">
+          <img src="${assetPaths.heroUrl}" srcset="${assetPaths.heroSmUrl || assetPaths.heroUrl} 640w, ${assetPaths.heroUrl} 1200w" sizes="100vw" alt="" aria-hidden="true" width="1200" height="750" fetchpriority="high" decoding="sync" class="absolute inset-0 w-full h-full object-cover pointer-events-none sw-hero-img">
+          <div class="absolute inset-0 pointer-events-none sw-hero-overlay" style="background: ${indHeroGradient};"></div>
           <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             <div class="max-w-3xl pl-5 sm:pl-7 border-l-4 space-y-6" style="border-color: ${darkSurfaceAccent};">
               <div class="inline-block text-xs font-extrabold uppercase tracking-widest px-3 py-1 sw-btn-radius" style="background-color: rgba(15,23,42,0.85); border: 1px solid rgba(255,255,255,0.22); color: ${darkSurfaceAccent};">
@@ -4666,9 +4676,9 @@ Return ONLY valid JSON matching this schema:
     } else {
       // 'shield-banner-estimator': Dark conversion split-hero with floating quote card + gallery strip + 1+2 service bento + split CTA
       mainBodyLayoutHtml = `
-        <section class="relative py-16 lg:py-24 overflow-hidden text-white" style="background-color: #0F172A; color: #FFFFFF;">
-          <img src="${assetPaths.heroUrl}" srcset="${assetPaths.heroSmUrl || assetPaths.heroUrl} 640w, ${assetPaths.heroUrl} 1200w" sizes="100vw" alt="" aria-hidden="true" width="1200" height="750" fetchpriority="high" decoding="sync" class="absolute inset-0 w-full h-full object-cover pointer-events-none">
-          <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(125deg, rgba(15,23,42,0.96) 0%, rgba(15,23,42,0.90) 60%, rgba(15,23,42,0.80) 100%);"></div>
+        <section class="relative py-16 lg:py-24 overflow-hidden text-white sw-hero" style="background-color: #0F172A; color: #FFFFFF;">
+          <img src="${assetPaths.heroUrl}" srcset="${assetPaths.heroSmUrl || assetPaths.heroUrl} 640w, ${assetPaths.heroUrl} 1200w" sizes="100vw" alt="" aria-hidden="true" width="1200" height="750" fetchpriority="high" decoding="sync" class="absolute inset-0 w-full h-full object-cover pointer-events-none sw-hero-img">
+          <div class="absolute inset-0 pointer-events-none sw-hero-overlay" style="background: ${shieldHeroGradient};"></div>
           <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 sw-grid-split">
             <div class="space-y-6">
               <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-extrabold tracking-widest uppercase border" style="background-color: rgba(15,23,42,0.8); border-color: rgba(255,255,255,0.22); color: ${darkSurfaceAccent};">
