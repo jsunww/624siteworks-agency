@@ -479,27 +479,278 @@ function normalizeHexColor(val, fallback) {
   return /^[0-9a-fA-F]{3}([0-9a-fA-F]{3})?([0-9a-fA-F]{2})?$/.test(clean) ? `#${clean}` : fallback;
 }
 
-function normalizePalette(palette, tradeKey, researchData) {
+function rgbToHsl(r, g, b) {
+  const rn = r / 255, gn = g / 255, bn = b / 255;
+  const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+  let h = 0, s = 0;
+  const l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case rn: h = ((gn - bn) / d + (gn < bn ? 6 : 0)) / 6; break;
+      case gn: h = ((bn - rn) / d + 2) / 6; break;
+      default: h = ((rn - gn) / d + 4) / 6; break;
+    }
+  }
+  return { h: h * 360, s, l };
+}
+
+function hslToHex(h, s, l) {
+  const hn = ((h % 360) + 360) % 360 / 360;
+  const sn = Math.max(0, Math.min(1, s));
+  const ln = Math.max(0, Math.min(1, l));
+  let r, g, b;
+  if (sn === 0) {
+    r = g = b = ln;
+  } else {
+    const hue2rgb = (p, q, t) => {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    };
+    const q = ln < 0.5 ? ln * (1 + sn) : ln + sn - ln * sn;
+    const p = 2 * ln - q;
+    r = hue2rgb(p, q, hn + 1 / 3);
+    g = hue2rgb(p, q, hn);
+    b = hue2rgb(p, q, hn - 1 / 3);
+  }
+  return '#' + [r, g, b].map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+}
+
+function deriveBrandDarkSurface(primaryHex) {
+  const { r, g, b } = parseHexRgb(primaryHex || '#1e293b');
+  const { h, s } = rgbToHsl(r, g, b);
+  if (s < 0.12) {
+    return { hex: '#18181B', border: '#27272A', elevated: '#27272A', rgbStr: '24,24,27' };
+  }
+  const darkSat = Math.min(0.36, Math.max(0.16, s * 0.52));
+  const hex = hslToHex(h, darkSat, 0.11);
+  const border = hslToHex(h, darkSat * 0.9, 0.19);
+  const elevated = hslToHex(h, darkSat * 0.95, 0.17);
+  const dRgb = parseHexRgb(hex);
+  return { hex, border, elevated, rgbStr: `${dRgb.r},${dRgb.g},${dRgb.b}` };
+}
+
+async function extractBrandColorsFromImageBuffer(buf) {
+  if (!buf || buf.length < 200) return null;
+  try {
+    const sharpMod = await import('sharp');
+    const sharp = sharpMod.default || sharpMod;
+    const { data, info } = await sharp(buf)
+      .resize(72, 72, { fit: 'inside', withoutEnlargement: true })
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+
+    const NUM_BINS = 18; // 20 deg per hue bucket
+    const bins = Array.from({ length: NUM_BINS }, () => ({ weight: 0, sinH: 0, cosH: 0, sSum: 0, lSum: 0, count: 0 }));
+    let totalChromaticWeight = 0;
+
+    for (let i = 0; i < data.length; i += info.channels) {
+      const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+      if (a < 128) continue;
+      const { h, s, l } = rgbToHsl(r, g, b);
+      // Skip white/black/near-neutral backgrounds
+      if (l < 0.08 || l > 0.89 || s < 0.22) continue;
+      const vibrancy = s * (1 - Math.abs(l - 0.46) * 1.15);
+      if (vibrancy <= 0.08) continue;
+      const idx = Math.floor(((h % 360) + 360) % 360 / (360 / NUM_BINS)) % NUM_BINS;
+      const rad = (h * Math.PI) / 180;
+      bins[idx].weight += vibrancy;
+      bins[idx].sinH += Math.sin(rad) * vibrancy;
+      bins[idx].cosH += Math.cos(rad) * vibrancy;
+      bins[idx].sSum += s * vibrancy;
+      bins[idx].lSum += l * vibrancy;
+      bins[idx].count += 1;
+      totalChromaticWeight += vibrancy;
+    }
+
+    if (totalChromaticWeight < 2.5) return null;
+
+    const ranked = bins
+      .filter(b => b.count >= 4 && b.weight > 0)
+      .map(b => {
+        const avgH = ((Math.atan2(b.sinH, b.cosH) * 180) / Math.PI + 360) % 360;
+        return {
+          h: avgH,
+          s: b.sSum / b.weight,
+          l: b.lSum / b.weight,
+          weight: b.weight
+        };
+      })
+      .sort((a, b) => b.weight - a.weight);
+
+    if (!ranked.length) return null;
+
+    const pBin = ranked[0];
+    // Clamp primary into rich WCAG-friendly button range (white text readable)
+    const primaryL = Math.max(0.24, Math.min(0.42, pBin.l));
+    const primaryS = Math.max(0.38, Math.min(0.84, pBin.s));
+    const primaryHex = hslToHex(pBin.h, primaryS, primaryL);
+
+    const hueDist = (h1, h2) => {
+      const d = Math.abs(h1 - h2) % 360;
+      return d > 180 ? 360 - d : d;
+    };
+
+    const aBin = ranked.slice(1).find(b => hueDist(b.h, pBin.h) >= 38 && b.weight >= pBin.weight * 0.10);
+    let accentHex;
+    if (aBin) {
+      const accentL = Math.max(0.36, Math.min(0.54, aBin.l));
+      const accentS = Math.max(0.45, Math.min(0.88, aBin.s));
+      accentHex = hslToHex(aBin.h, accentS, accentL);
+    } else {
+      // Refined designer-grade accent for monochrome/single-hue logos (never garish clashes)
+      const h = pBin.h;
+      if (h >= 20 && h < 65) accentHex = '#334155';       // Gold/amber logo -> Iron charcoal accent
+      else if (h >= 65 && h < 170) accentHex = '#C89B3C'; // Green logo -> Burnished gold accent
+      else if (h >= 170 && h < 255) accentHex = '#0D9488';// Blue/teal logo -> Crisp coastal teal accent
+      else accentHex = '#C89B3C';                         // Crimson/burgundy/purple -> Champagne gold accent
+    }
+
+    return {
+      primary: primaryHex,
+      accent: accentHex,
+      palette: [primaryHex, accentHex]
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+async function extractBrandColorsFromImageUrl(imgUrl) {
+  if (!imgUrl || !/^https?:\/\//i.test(imgUrl)) return null;
+  try {
+    const res = await fetch(imgUrl, {
+      signal: AbortSignal.timeout(5000),
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }
+    });
+    if (!res.ok) return null;
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (ct && !ct.includes('image/')) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length < 400 || buf.length > 6 * 1024 * 1024) return null;
+    return await extractBrandColorsFromImageBuffer(buf);
+  } catch (_) {
+    return null;
+  }
+}
+
+async function fetchFacebookOgImageUrl(fbUrl) {
+  if (!fbUrl || !/facebook\.com/i.test(fbUrl)) return '';
+  try {
+    const res = await fetch(fbUrl, {
+      signal: AbortSignal.timeout(4500),
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+        'Accept': 'text/html,application/xhtml+xml'
+      }
+    });
+    if (!res.ok) return '';
+    const html = await res.text();
+    const m = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)
+      || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
+    if (!m || !m[1]) return '';
+    const candidate = m[1].replace(/&amp;/g, '&').trim();
+    if (/rsrc\.php|fb_icon|facebook_icon|static\.xx\.fbcdn\.net\/rsrc/i.test(candidate)) return '';
+    return candidate;
+  } catch (_) {
+    return '';
+  }
+}
+
+function pickDiverseTradePalette(tradeKey, bizName = '') {
+  const seed = getSlugSeed(bizName || tradeKey || 'brand');
+  const tradeBanks = {
+    tree: [
+      { primary: '#166534', accent: '#B45309' },
+      { primary: '#14532D', accent: '#CA8A04' },
+      { primary: '#3F6212', accent: '#9A3412' }
+    ],
+    landscaping: [
+      { primary: '#15803D', accent: '#B45309' },
+      { primary: '#166534', accent: '#0D9488' },
+      { primary: '#365314', accent: '#C2410C' }
+    ],
+    fencing: [
+      { primary: '#7C2D12', accent: '#CA8A04' },
+      { primary: '#78350F', accent: '#0F766E' },
+      { primary: '#3F3F46', accent: '#B45309' }
+    ],
+    mechanical: [
+      { primary: '#B91C1C', accent: '#475569' },
+      { primary: '#991B1B', accent: '#CA8A04' },
+      { primary: '#0F766E', accent: '#DC2626' }
+    ],
+    concrete: [
+      { primary: '#334155', accent: '#B45309' },
+      { primary: '#27272A', accent: '#0D9488' },
+      { primary: '#44403C', accent: '#C2410C' }
+    ],
+    excavating: [
+      { primary: '#92400E', accent: '#334155' },
+      { primary: '#78350F', accent: '#CA8A04' },
+      { primary: '#3F3F46', accent: '#B45309' }
+    ],
+    foundation: [
+      { primary: '#0F766E', accent: '#B45309' },
+      { primary: '#334155', accent: '#0284C7' },
+      { primary: '#1E3A5F', accent: '#0D9488' }
+    ],
+    roofing: [
+      { primary: '#7F1D1D', accent: '#64748B' },
+      { primary: '#27272A', accent: '#B91C1C' },
+      { primary: '#1E3A5F', accent: '#B45309' }
+    ],
+    plumbing: [
+      { primary: '#0F766E', accent: '#0284C7' },
+      { primary: '#0E7490', accent: '#334155' },
+      { primary: '#1D4ED8', accent: '#0D9488' }
+    ],
+    hvac: [
+      { primary: '#0E7490', accent: '#DC2626' },
+      { primary: '#1E40AF', accent: '#0D9488' },
+      { primary: '#991B1B', accent: '#0284C7' }
+    ],
+    electrical: [
+      { primary: '#1F2937', accent: '#CA8A04' },
+      { primary: '#0F766E', accent: '#D97706' },
+      { primary: '#7C2D12', accent: '#EAB308' }
+    ]
+  };
+  const generalBank = [
+    { primary: '#0F766E', accent: '#B45309' }, // Deep Teal + Warm Bronze
+    { primary: '#991B1B', accent: '#475569' }, // Deep Crimson + Slate
+    { primary: '#166534', accent: '#CA8A04' }, // Forest Green + Burnished Gold
+    { primary: '#44403C', accent: '#0D9488' }, // Warm Charcoal + Coastal Teal
+    { primary: '#7C2D12', accent: '#0F766E' }, // Terracotta Timber + Pine Teal
+    { primary: '#312E81', accent: '#0D9488' }, // Deep Indigo + Emerald Teal
+    { primary: '#831843', accent: '#475569' }, // Burgundy + Pewter
+    { primary: '#1E3A5F', accent: '#0284C7' }, // Steel Blue + Sky
+    { primary: '#3F6212', accent: '#78350F' }, // Olive Pine + Saddle Brown
+    { primary: '#27272A', accent: '#15803D' }  // Iron Charcoal + Evergreen
+  ];
+  const bank = tradeBanks[tradeKey] || generalBank;
+  return bank[seed % bank.length];
+}
+
+function normalizePalette(palette, tradeKey, researchData, bizName = '') {
   const src = palette || {};
-  const defaults = {
-    tree: { primary: '#15803d', accent: '#d97706' },
-    landscaping: { primary: '#15803d', accent: '#d97706' },
-    fencing: { primary: '#9a3412', accent: '#f59e0b' },
-    mechanical: { primary: '#dc2626', accent: '#f59e0b' },
-    concrete: { primary: '#334155', accent: '#ea580c' },
-    excavating: { primary: '#b45309', accent: '#0f172a' },
-    foundation: { primary: '#1e3a8a', accent: '#d97706' },
-    roofing: { primary: '#1e3a8a', accent: '#d97706' }
-  }[tradeKey] || { primary: '#1e3a8a', accent: '#ea580c' };
+  const defaults = pickDiverseTradePalette(tradeKey, bizName);
 
   const primaryFallback = normalizeHexColor(researchData?.extractedColors?.[0], defaults.primary);
   const accentFallback = normalizeHexColor(researchData?.extractedColors?.[1], defaults.accent);
   const primary = normalizeHexColor(src.primary, primaryFallback);
+  const darkSurf = deriveBrandDarkSurface(primary);
 
   return {
     primary,
     primaryHover: normalizeHexColor(src.primaryHover, primary),
-    secondary: normalizeHexColor(src.secondary, '#0f172a'),
+    secondary: normalizeHexColor(src.secondary, darkSurf.hex),
     accent: normalizeHexColor(src.accent, accentFallback),
     background: normalizeHexColor(src.background, '#ffffff'),
     surface: normalizeHexColor(src.surface, '#ffffff'),
@@ -2747,6 +2998,40 @@ Return ONLY JSON: {"pass": true/false, "hasWatermark": true/false, "hasCompetito
       logSub('No direct social profiles discovered via automated search.');
     }
 
+    // Dynamic Brand Color Sampling from Logo & Facebook Profile/Cover Image
+    // Ensures businesses without websites (or with minimal CSS sites) still get authentic brand colors!
+    try {
+      const colorSourcesToTry = [];
+      if (researchData.logo) colorSourcesToTry.push({ url: researchData.logo, label: 'logo' });
+      if (researchData.socials?.facebook) {
+        const fbOgImg = await fetchFacebookOgImageUrl(researchData.socials.facebook);
+        if (fbOgImg) {
+          researchData.facebookImage = fbOgImg;
+          colorSourcesToTry.push({ url: fbOgImg, label: 'Facebook page image' });
+        }
+      }
+      if (lead.logoUrl && !colorSourcesToTry.some(c => c.url === lead.logoUrl)) {
+        colorSourcesToTry.push({ url: lead.logoUrl, label: 'Google/lead logo' });
+      }
+      for (const srcItem of colorSourcesToTry) {
+        const sampled = await extractBrandColorsFromImageUrl(srcItem.url);
+        if (sampled && sampled.primary) {
+          const existing = Array.isArray(researchData.extractedColors) ? researchData.extractedColors : [];
+          // Prioritize authentic logo/Facebook colors first, followed by any scraped website CSS colors
+          researchData.extractedColors = Array.from(new Set([
+            sampled.primary,
+            sampled.accent,
+            ...existing
+          ].filter(Boolean)));
+          researchData.colorSource = srcItem.label;
+          logSuccess(`Sampled authentic brand colors from ${srcItem.label}: ${sampled.primary} / ${sampled.accent}`);
+          break;
+        }
+      }
+    } catch (colorErr) {
+      logWarn(`Logo/Facebook color sampling notice: ${colorErr.message}`);
+    }
+
     return researchData;
   }
 
@@ -2768,6 +3053,9 @@ Return ONLY JSON: {"pass": true/false, "hasWatermark": true/false, "hasCompetito
       : (Array.isArray(classification?.services) && classification.services.length >= 3 ? classification.services : []);
     const seedLayout = resolveDesignProfile('', bizName, tradeKey, getSlugSeed(bizName)).layoutStyle;
 
+    const seedPalette = pickDiverseTradePalette(tradeKey, bizName);
+    const hasExtractedBrandColors = Array.isArray(researchData.extractedColors) && researchData.extractedColors.length > 0;
+
     logSub(`Synthesizing tailored visual identity and color scheme for "${bizName}" (${areaProfile.isMultiCity ? `Multi-City: ${areaProfile.regionAreaName}, HQ ${areaProfile.hqCityOnly}` : city})...`);
 
     const prompt = `You are an elite creative director and local service business brand strategist.
@@ -2780,7 +3068,8 @@ BUSINESS CONTEXT:
 - Full Service Area: ${areaProfile.isMultiCity ? `${areaProfile.regionAreaName} — serving ${areaProfile.servedCities.join(', ')}` : `${city} (${cityInfo.regionLabel})`}
 - Rating & Reviews: ${lead.ratingReviews || `Top-Rated Local ${copyProfile.displayTrade}`}
 - Current Domain / Web: ${lead.domainStatus || 'None'}
-- Real Extracted Colors: ${researchData.extractedColors?.join(', ') || 'None found'}
+- Real Extracted Brand Colors${researchData.colorSource ? ` (from ${researchData.colorSource})` : ''}: ${hasExtractedBrandColors ? researchData.extractedColors.slice(0, 5).join(', ') : 'None found'}
+- Suggested Diverse Seed Palette (if no extracted colors exist): Primary ${seedPalette.primary}, Accent ${seedPalette.accent}
 - Discovered Social Profiles: ${JSON.stringify(researchData.socials || {})}
 - Real Detected Services from Website: ${researchData.realServices?.map(s => s.name).join(', ') || (validLeadServices.length ? validLeadServices.map(s => s.name).join(', ') : 'None')}
 - Recommended Core Service Categories for ${copyProfile.displayTrade}: ${copyProfile.fallbackServices.map(s => s.name).join(', ')}
@@ -2788,34 +3077,30 @@ BUSINESS CONTEXT:
 - Existing Vibe Notes: ${hasGenericPlaceholderVibe(lead.vibe) ? `Tailor authentically to ${copyProfile.displayTrade} across ${areaProfile.headlineLocation}` : (lead.vibe || `Tailor to their brand name and ${copyProfile.displayTrade} trade`)}
 
 RULES FOR AESTHETICS & DIFFERENTIATION:
-1. DO NOT use generic blue-slate if their name or trade suggests something more specific.
-   - For industrial mechanical / process piping / welding (e.g. Piping Service): Use industrial fire red (#E61010, #DC2626) with deep charcoal (#1E293B, #0F172A) and crisp industrial slate/white.
-   - For timber, wood, deck builders (e.g. M.A.K.E.): Use rich cedar timber (#8B4513, #9A3412, #78350F) with warm charcoal slate (#18181B) and copper/amber CTA (#F59E0B).
-   - For royal / castle / shield names (e.g. Crown Fence): Use royal midnight navy (#1E3A8A) with burnished gold (#D97706, #EAB308) and crisp white/slate surfaces.
-   - For heavy industrial / masonry / concrete (e.g. Delrar): Use deep granite graphite (#334155, #1E293B) with safety orange / warm yellow (#EA580C, #F59E0B).
-   - For foundation repair & basement waterproofing: Use deep structural royal navy (#1E3A8A) or deep slate teal (#0F766E) with amber/cyan highlights (#D97706, #0284C7).
-   - For excavating & site prep: Use earth amber/ochre (#B45309, #D97706) paired with dark iron charcoal (#18181B, #334155).
-   - For landscaping / tree services: Use rich evergreen / moss (#166534, #15803D) with warm bronze/amber earth accents (#D97706).
-2. If real extracted colors from their website exist, incorporate their exact primary hue (always format hex codes WITH a leading '#').
-3. Base the 3 services and 4 calculatorOptions strictly on REAL capabilities of this exact ${copyProfile.displayTrade} business!
-4. Assigned Layout Archetype for visual diversity (so nearby contractors NEVER look like the same template): prefer "${seedLayout}" for this business unless another archetype clearly elevates their brand:
+1. AUTHENTIC BRAND COLORS FIRST (NEVER DEFAULT TO GENERIC DARK BLUE + ORANGE!):
+   - ${hasExtractedBrandColors
+      ? `MANDATORY: Real colors were extracted directly from this business (${researchData.extractedColors.slice(0, 3).join(', ')}). You MUST anchor "palette.primary" to "${researchData.extractedColors[0]}" (or a refined WCAG-readable shade of the exact same hue) and harmonize "palette.accent" with "${researchData.extractedColors[1] || seedPalette.accent}"!`
+      : `No website/logo colors were found, so DO NOT default to dark navy blue + orange! Instead, use a fresh, distinctive, authentic palette tailored to "${bizName}" and "${copyProfile.displayTrade}" (you may build directly on the suggested seed palette ${seedPalette.primary} + ${seedPalette.accent}, or pick another cohesive non-blue-orange combination like forest green + gold, crimson + slate, deep teal + bronze, warm charcoal + emerald, burgundy + pewter, cedar brown + pine, etc.).`}
+   - Avoid repeating generic navy (#1E3A8A / #0F172A) + orange (#EA580C / #D97706) unless those exact colors were extracted from the business's own website/logo/Facebook!
+2. Base the 3 services and 4 calculatorOptions strictly on REAL capabilities of this exact ${copyProfile.displayTrade} business!
+3. Assigned Layout Archetype for visual diversity (so nearby contractors NEVER look like the same template): prefer "${seedLayout}" for this business unless another archetype clearly elevates their brand:
    - 'industrial-contractor': Bold dark utility bar + dark field hero with condensed Barlow Condensed typography, sharp rectangular geometry, and comparison table.
    - 'modern-architectural': Clean white header + bright editorial showcase canvas with Outfit typography, alternating horizontal feature rows, and light footer.
    - 'bold-editorial-grid': Off-white minimalist nav + 50/50 split charcoal/unwashed-photo hero with DM Sans typography and flat stone bento cards.
    - 'shield-banner-estimator': High-contrast split hero with Space Grotesk geometric display type and floating inline estimate form card right in the hero fold.
    - 'split-hero-timber': Warm residential craft split-hero with Plus Jakarta Sans typography and rounded showcase frame (fencing, decking, landscaping, tree care).
-5. STRICT NICHE-ACCURATE & REGIONAL SERVICE AREA COPY:
+4. STRICT NICHE-ACCURATE & REGIONAL SERVICE AREA COPY:
    - Every headline, tagline, ownerStory, service name, service description, and calculatorOption MUST sound natural and authentic to "${copyProfile.displayTrade}".
    - ${areaProfile.isMultiCity
       ? `MULTI-CITY SERVICE AREA: This business is based in ${cityInfo.cityOnly} but serves ALL of ${areaProfile.regionAreaName} (${areaProfile.servedCities.slice(0, 6).join(', ')}). Write the main "tagline" for "${areaProfile.headlineLocation}" (e.g. "Across ${areaProfile.headlineLocation}") — DO NOT lock the main hero tagline to only "${cityInfo.cityOnly}"! In "ownerStory", note they are based in ${cityInfo.cityOnly} while serving homeowners and businesses across ${areaProfile.servedCities.slice(0, 5).join(', ')} and ${areaProfile.headlineLocation}.`
       : `Mention ${cityInfo.cityOnly} and ${cityInfo.regionLabel} naturally for local relevance.`}
    - NEVER use out-of-place boilerplate words like "installations", "fabrication", "freeze-thaw cycles", "cold-climate structural tolerances", or "thin materials" for service trades like Tree Service, Landscaping, Plumbing, or Electrical where those terms do not fit.
-6. Modern Design System Rules (STRICT — NO SERIF FONTS):
+5. Modern Design System Rules (STRICT — NO SERIF FONTS):
    - Pure white (#FFFFFF) main body with alternating ultra-light tint (#F8FAFC or #F1F5F9) sections.
-   - High-contrast dark grounding sections: navigation header, mid-page CTA banner, and footer should use deep rich charcoal/navy (#0F172A or #111827).
-   - Soft dark typography: Headings must use rich charcoal/slate (#111827 or #1E293B, NEVER pure harsh #000000). Body text must use refined slate (#475569 or #334155).
-   - Primary color: Strong bold trade hue (with '#' prefix).
-   - Accent color: Vibrant complementary highlight (with '#' prefix).
+   - Dark grounding sections automatically tint to a deep dark shade of your chosen primary color so the entire site feels cohesive.
+   - Soft dark typography: Headings use rich charcoal (#111827). Body text uses refined slate (#475569).
+   - Primary color: Strong bold brand hue with '#' prefix (WCAG-readable with white text).
+   - Accent color: Harmonious complementary highlight with '#' prefix.
 
 Return ONLY valid JSON matching this schema:
 {
@@ -2826,7 +3111,7 @@ Return ONLY valid JSON matching this schema:
   "palette": {
     "primary": "#hex",
     "primaryHover": "#hex",
-    "secondary": "#0f172a",
+    "secondary": "#hex (deep dark shade matching primary hue)",
     "accent": "#hex",
     "background": "#ffffff",
     "surface": "#ffffff",
@@ -2850,13 +3135,13 @@ Return ONLY valid JSON matching this schema:
       const parsed = JSON.parse(cleanedJson);
       const resolvedLayout = resolveDesignProfile(parsed.layoutStyle, bizName, tradeKey, getSlugSeed(bizName)).layoutStyle;
       parsed.layoutStyle = (resolvedLayout === 'industrial-contractor' && seedLayout !== 'industrial-contractor') ? seedLayout : resolvedLayout;
-      parsed.palette = normalizePalette(parsed.palette, tradeKey, researchData);
+      parsed.palette = normalizePalette(parsed.palette, tradeKey, researchData, bizName);
       if (classification) parsed.classification = classification;
-      logSuccess(`Brand identity created: "${parsed.aestheticVibe}" (Layout: ${parsed.layoutStyle}, Theme: ${parsed.themeMode}, Primary: ${parsed.palette.primary})`);
+      logSuccess(`Brand identity created: "${parsed.aestheticVibe}" (Layout: ${parsed.layoutStyle}, Theme: ${parsed.themeMode}, Primary: ${parsed.palette.primary}, Accent: ${parsed.palette.accent})`);
       return parsed;
     } catch (err) {
       logWarn(`Gemini branding fallback triggered: ${err.message}`);
-      const fallbackPalette = normalizePalette(null, tradeKey, researchData);
+      const fallbackPalette = normalizePalette(null, tradeKey, researchData, bizName);
       const fallbackLayout = resolveDesignProfile('', bizName, tradeKey, getSlugSeed(bizName)).layoutStyle;
       return {
         displayBrandName: bizName,
@@ -3436,7 +3721,8 @@ Return ONLY valid JSON matching this schema:
     const activeCalcOptions = (Array.isArray(branding.calculatorOptions) && branding.calculatorOptions.length > 0)
       ? branding.calculatorOptions
       : cp.estimatorDefaultTypes;
-    const p = normalizePalette(branding.palette, tradeKey, researchData);
+    const p = normalizePalette(branding.palette, tradeKey, researchData, bizName);
+    const brandDark = deriveBrandDarkSurface(p.primary);
     const designProfile = resolveDesignProfile(branding.layoutStyle, bizName, tradeKey, getSlugSeed(bizName));
     const layoutMode = designProfile.layoutStyle;
     const isCraft = layoutMode === 'split-hero-timber';
@@ -3444,7 +3730,8 @@ Return ONLY valid JSON matching this schema:
     const customHeaderBg = (typeof branding.headerBg === 'string' && /^#[0-9a-fA-F]{3,6}$/.test(branding.headerBg.trim()))
       ? branding.headerBg.trim()
       : '';
-    const headerBg = customHeaderBg || designProfile.headerBg || '#0F172A';
+    const defaultHeaderBg = designProfile.lightHeader ? (designProfile.headerBg || '#FFFFFF') : brandDark.hex;
+    const headerBg = customHeaderBg || defaultHeaderBg;
     const isHeaderDark = customHeaderBg
       ? (getRelativeLuminance(headerBg) < 0.35)
       : !designProfile.lightHeader;
@@ -3455,7 +3742,8 @@ Return ONLY valid JSON matching this schema:
     const customFooterBg = (typeof branding.footerBg === 'string' && /^#[0-9a-fA-F]{3,6}$/.test(branding.footerBg.trim()))
       ? branding.footerBg.trim()
       : '';
-    const footerBg = customFooterBg || designProfile.footerBg || '#0F172A';
+    const defaultFooterBg = designProfile.lightFooter ? (designProfile.footerBg || '#F8FAFC') : brandDark.hex;
+    const footerBg = customFooterBg || defaultFooterBg;
     const isFooterDark = customFooterBg
       ? (getRelativeLuminance(footerBg) < 0.35)
       : !designProfile.lightFooter;
@@ -3464,7 +3752,7 @@ Return ONLY valid JSON matching this schema:
     const footerTextSecondary = isFooterDark ? '#E2E8F0' : '#334155';
     const footerTextMuted = isFooterDark ? '#CBD5E1' : '#475569';
 
-    const darkSurfaceAccent = ensureContrastHex(p.accent, '#0F172A', 4.6);
+    const darkSurfaceAccent = ensureContrastHex(p.accent, brandDark.hex, 4.6);
     const rawLightAccent = getContrastRatio(p.accent, '#FFFFFF') >= 2.8 ? p.accent : p.primary;
     const lightSurfaceAccent = ensureContrastHex(rawLightAccent, '#F1F5F9', 5.0);
     const headerAccent = isHeaderDark ? darkSurfaceAccent : lightSurfaceAccent;
@@ -3657,7 +3945,7 @@ Return ONLY valid JSON matching this schema:
           --c-bg-tint: #f8fafc;
           --c-surface: #ffffff;
           --c-border: #e2e8f0;
-          --c-dark-section: #0f172a;
+          --c-dark-section: ${brandDark.hex};
           --c-text-main: #111827;
           --c-text-muted: #475569;
           --r-card: ${designProfile.cardRadius};
@@ -4102,7 +4390,7 @@ Return ONLY valid JSON matching this schema:
           <div class="overflow-x-auto sw-card shadow-lg">
             <table class="w-full text-left text-sm">
               <thead>
-                <tr class="border-b" style="border-color: #E2E8F0; background-color: #0F172A;">
+                <tr class="border-b" style="border-color: #E2E8F0; background-color: ${brandDark.hex};">
                   <th class="p-4 font-bold text-white">${escapeHtml(cp.comparisonFactorCol)}</th>
                   <th class="p-4 font-extrabold" style="color: ${darkSurfaceAccent};">${escapeHtml(bizName)}</th>
                   <th class="p-4 font-normal text-slate-300">${escapeHtml(cp.comparisonThemCol)}</th>
@@ -4124,7 +4412,7 @@ Return ONLY valid JSON matching this schema:
     `;
 
     const ctaBannerHtml = `
-      <section class="py-16 lg:py-20 text-white relative overflow-hidden" style="background-color: #0F172A; color: #FFFFFF;">
+      <section class="py-16 lg:py-20 text-white relative overflow-hidden" style="background-color: ${brandDark.hex}; color: #FFFFFF;">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
           <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-5" style="background-color: rgba(255, 255, 255, 0.12); color: ${darkSurfaceAccent};">
             <span>${escapeHtml(cp.ctaBadge)}</span>
@@ -4139,7 +4427,7 @@ Return ONLY valid JSON matching this schema:
             <a href="contact.html" class="brand-btn-primary px-8 py-4 font-extrabold text-sm sm:text-base shadow-xl transition-all hover:scale-105" style="border: 1px solid rgba(255,255,255,0.2);">
               Request Free Written Estimate &rarr;
             </a>
-            <a href="tel:${cleanPhone}" class="inline-flex items-center gap-2 px-8 py-4 sw-btn-radius font-bold text-sm sm:text-base border transition-all" style="border-color: rgba(255,255,255,0.28); background-color: #1E293B; color: #FFFFFF;">
+            <a href="tel:${cleanPhone}" class="inline-flex items-center gap-2 px-8 py-4 sw-btn-radius font-bold text-sm sm:text-base border transition-all" style="border-color: rgba(255,255,255,0.28); background-color: ${brandDark.elevated}; color: #FFFFFF;">
               <span>Call ${escapeHtml(phone)}</span>
             </a>
           </div>
@@ -4183,16 +4471,16 @@ Return ONLY valid JSON matching this schema:
       ? Math.max(0, Math.min(0.98, branding.heroOverlayOpacity))
       : null;
     const indHeroGradient = rawHeroOp !== null
-      ? `linear-gradient(95deg, rgba(11,17,32,${rawHeroOp.toFixed(2)}) 0%, rgba(11,17,32,${(rawHeroOp * 0.85).toFixed(2)}) 55%, rgba(11,17,32,${(rawHeroOp * 0.55).toFixed(2)}) 100%)`
-      : `linear-gradient(95deg, rgba(11,17,32,0.95) 0%, rgba(11,17,32,0.88) 55%, rgba(11,17,32,0.62) 100%)`;
+      ? `linear-gradient(95deg, rgba(${brandDark.rgbStr},${rawHeroOp.toFixed(2)}) 0%, rgba(${brandDark.rgbStr},${(rawHeroOp * 0.85).toFixed(2)}) 55%, rgba(${brandDark.rgbStr},${(rawHeroOp * 0.55).toFixed(2)}) 100%)`
+      : `linear-gradient(95deg, rgba(${brandDark.rgbStr},0.94) 0%, rgba(${brandDark.rgbStr},0.86) 55%, rgba(${brandDark.rgbStr},0.60) 100%)`;
     const shieldHeroGradient = rawHeroOp !== null
-      ? `linear-gradient(125deg, rgba(15,23,42,${rawHeroOp.toFixed(2)}) 0%, rgba(15,23,42,${(rawHeroOp * 0.82).toFixed(2)}) 60%, rgba(15,23,42,${(rawHeroOp * 0.62).toFixed(2)}) 100%)`
-      : `linear-gradient(125deg, rgba(15,23,42,0.96) 0%, rgba(15,23,42,0.90) 60%, rgba(15,23,42,0.80) 100%)`;
+      ? `linear-gradient(125deg, rgba(${brandDark.rgbStr},${rawHeroOp.toFixed(2)}) 0%, rgba(${brandDark.rgbStr},${(rawHeroOp * 0.82).toFixed(2)}) 60%, rgba(${brandDark.rgbStr},${(rawHeroOp * 0.62).toFixed(2)}) 100%)`
+      : `linear-gradient(125deg, rgba(${brandDark.rgbStr},0.95) 0%, rgba(${brandDark.rgbStr},0.88) 60%, rgba(${brandDark.rgbStr},0.76) 100%)`;
 
     let mainBodyLayoutHtml = '';
     if (layoutMode === 'industrial-contractor') {
       mainBodyLayoutHtml = `
-        <section class="relative py-20 lg:py-28 overflow-hidden text-white sw-hero" style="background-color: #0B1120; color: #FFFFFF;">
+        <section class="relative py-20 lg:py-28 overflow-hidden text-white sw-hero" style="background-color: ${brandDark.hex}; color: #FFFFFF;">
           <img src="${assetPaths.heroUrl}" srcset="${assetPaths.heroSmUrl || assetPaths.heroUrl} 640w, ${assetPaths.heroUrl} 1200w" sizes="100vw" alt="" aria-hidden="true" width="1200" height="750" fetchpriority="high" decoding="sync" class="absolute inset-0 w-full h-full object-cover pointer-events-none sw-hero-img">
           <div class="absolute inset-0 pointer-events-none sw-hero-overlay" style="background: ${indHeroGradient};"></div>
           <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
@@ -4407,7 +4695,7 @@ Return ONLY valid JSON matching this schema:
 
         <section class="py-16" style="background-color: #FFFFFF;">
           <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="p-8 sm:p-12 sw-card flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8" style="background-color: #0F172A; color: #FFFFFF; border-color: #1E293B;">
+            <div class="p-8 sm:p-12 sw-card flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8" style="background-color: ${brandDark.hex}; color: #FFFFFF; border-color: ${brandDark.border};">
               <div class="max-w-2xl space-y-3">
                 <span class="text-xs font-extrabold uppercase tracking-widest block" style="color: ${darkSurfaceAccent};">${escapeHtml(cp.ctaBadge)}</span>
                 <h2 class="text-2xl sm:text-4xl font-extrabold brand-heading" style="color: #FFFFFF;">${escapeHtml(cp.ctaHeadline)}</h2>
@@ -4676,7 +4964,7 @@ Return ONLY valid JSON matching this schema:
     } else {
       // 'shield-banner-estimator': Dark conversion split-hero with floating quote card + gallery strip + 1+2 service bento + split CTA
       mainBodyLayoutHtml = `
-        <section class="relative py-16 lg:py-24 overflow-hidden text-white sw-hero" style="background-color: #0F172A; color: #FFFFFF;">
+        <section class="relative py-16 lg:py-24 overflow-hidden text-white sw-hero" style="background-color: ${brandDark.hex}; color: #FFFFFF;">
           <img src="${assetPaths.heroUrl}" srcset="${assetPaths.heroSmUrl || assetPaths.heroUrl} 640w, ${assetPaths.heroUrl} 1200w" sizes="100vw" alt="" aria-hidden="true" width="1200" height="750" fetchpriority="high" decoding="sync" class="absolute inset-0 w-full h-full object-cover pointer-events-none sw-hero-img">
           <div class="absolute inset-0 pointer-events-none sw-hero-overlay" style="background: ${shieldHeroGradient};"></div>
           <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 sw-grid-split">
@@ -4760,7 +5048,7 @@ Return ONLY valid JSON matching this schema:
           </div>
         </section>
 
-        <section class="py-16 border-t" style="background-color: #0F172A; border-color: #1E293B; color: #FFFFFF;">
+        <section class="py-16 border-t" style="background-color: ${brandDark.hex}; border-color: ${brandDark.border}; color: #FFFFFF;">
           <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 sw-grid-split">
             <div class="space-y-4">
               <span class="text-xs font-extrabold uppercase tracking-widest block" style="color: ${darkSurfaceAccent};">${escapeHtml(cp.ctaBadge)}</span>
@@ -5346,7 +5634,10 @@ Sitemap: https://${slug}.pages.dev/sitemap.xml
     hasRealCustomServices,
     hasGenericPlaceholderVibe,
     sanitizeSlug,
-    escapeHtml
+    escapeHtml,
+    extractBrandColorsFromImageBuffer,
+    extractBrandColorsFromImageUrl,
+    deriveBrandDarkSurface
   };
 }
 
@@ -5363,5 +5654,8 @@ module.exports = {
   getDistinctiveBizTokens,
   isJunkImageUrl,
   isNonWorkGraphicUrl,
-  isTrustworthyResearchImage
+  isTrustworthyResearchImage,
+  extractBrandColorsFromImageBuffer,
+  extractBrandColorsFromImageUrl,
+  deriveBrandDarkSurface
 };
