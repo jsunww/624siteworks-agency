@@ -39,18 +39,24 @@
     window.__sw624TelemetryStarted = true;
 
     var search = window.location.search || '';
+    var ref = (document.referrer || '').toLowerCase();
     var ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
     var isBot = Boolean(
       (typeof navigator !== 'undefined' && navigator.webdriver) ||
-      /lighthouse|pagespeed|headless|puppeteer|playwright|thum\.io|bot|crawl|spider|slurp/i.test(ua)
+      /lighthouse|pagespeed|headless|puppeteer|playwright|thum\.io|bot|crawl|spider|slurp|whatsapp|slackbot|discordbot|bingpreview|microsoftpreview|google-inspectiontool|facebookexternalhit|curl|wget/i.test(ua)
     );
 
-    if (/[?&](?:admin_preview|nolog)=1/i.test(search)) {
+    if (/[?&](?:admin_preview|nolog)=1/i.test(search) || /admin-hub-cc0a2\.web\.app|localhost|127\.0\.0\.1/.test(ref)) {
       try { sessionStorage.setItem('sw624_admin_preview', '1'); } catch (_) {}
+      try { localStorage.setItem('sw624_admin_device', '1'); } catch (_) {}
     }
 
     var isAdmin = false;
-    try { isAdmin = sessionStorage.getItem('sw624_admin_preview') === '1'; } catch (_) {}
+    try {
+      isAdmin = sessionStorage.getItem('sw624_admin_preview') === '1'
+        || localStorage.getItem('sw624_admin_device') === '1'
+        || /admin-hub-cc0a2\.web\.app|localhost|127\.0\.0\.1/.test(ref);
+    } catch (_) {}
 
     if (isBot || isAdmin || window.__sw624SkipTracking) {
       return null;

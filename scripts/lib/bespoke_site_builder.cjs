@@ -5484,7 +5484,7 @@ Sitemap: https://${slug}.pages.dev/sitemap.xml
     const trackedEmailUrl = `${previewUrl}${previewUrl.includes('?') ? '&' : '?'}utm_source=pitch&utm_medium=email&utm_campaign=${encodeURIComponent(slugForPitch)}`;
     const trackedQrUrl = `${previewUrl}${previewUrl.includes('?') ? '&' : '?'}src=qr`;
     const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=8&data=${encodeURIComponent(trackedQrUrl)}`;
-    const screenshotThumbUrl = `https://image.thum.io/get/width/640/crop/420/noanimate/${previewUrl}`;
+    const screenshotThumbUrl = `https://image.thum.io/get/width/640/crop/420/noanimate/${previewUrl}?admin_preview=1`;
     const currentSituation = describeCurrentWebSituation(lead);
 
     const screenshotPreviewHtml = `
