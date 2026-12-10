@@ -3441,14 +3441,24 @@ Return ONLY valid JSON matching this schema:
     const layoutMode = designProfile.layoutStyle;
     const isCraft = layoutMode === 'split-hero-timber';
 
-    const headerBg = designProfile.headerBg || '#0F172A';
-    const isHeaderDark = !designProfile.lightHeader;
+    const customHeaderBg = (typeof branding.headerBg === 'string' && /^#[0-9a-fA-F]{3,6}$/.test(branding.headerBg.trim()))
+      ? branding.headerBg.trim()
+      : '';
+    const headerBg = customHeaderBg || designProfile.headerBg || '#0F172A';
+    const isHeaderDark = customHeaderBg
+      ? (getRelativeLuminance(headerBg) < 0.35)
+      : !designProfile.lightHeader;
     const headerBorder = isHeaderDark ? 'rgba(255, 255, 255, 0.14)' : '#e2e8f0';
     const headerTextPrimary = isHeaderDark ? '#FFFFFF' : '#0F172A';
     const headerTextSecondary = isHeaderDark ? '#E2E8F0' : '#334155';
 
-    const footerBg = designProfile.footerBg || '#0F172A';
-    const isFooterDark = !designProfile.lightFooter;
+    const customFooterBg = (typeof branding.footerBg === 'string' && /^#[0-9a-fA-F]{3,6}$/.test(branding.footerBg.trim()))
+      ? branding.footerBg.trim()
+      : '';
+    const footerBg = customFooterBg || designProfile.footerBg || '#0F172A';
+    const isFooterDark = customFooterBg
+      ? (getRelativeLuminance(footerBg) < 0.35)
+      : !designProfile.lightFooter;
     const footerBorder = isFooterDark ? 'rgba(255, 255, 255, 0.14)' : '#cbd5e1';
     const footerTextPrimary = isFooterDark ? '#FFFFFF' : '#0F172A';
     const footerTextSecondary = isFooterDark ? '#E2E8F0' : '#334155';
@@ -3514,7 +3524,9 @@ Return ONLY valid JSON matching this schema:
 
     const logoFrameClass = assetPaths.logoIsDark
       ? 'brand-logo-img rounded-xl object-contain bg-black p-1.5 sm:p-2 border border-white/15 shadow-md shrink-0'
-      : 'brand-logo-img rounded-xl object-contain bg-white p-1.5 sm:p-2 shadow-sm shrink-0 border border-slate-200';
+      : (isHeaderDark
+          ? 'brand-logo-img rounded-xl object-contain bg-white p-1.5 sm:p-2 shadow-sm shrink-0 border border-slate-200'
+          : 'brand-logo-img object-contain shrink-0');
     const monogramBg = isHeaderDark ? '#FFFFFF' : btnBgPrimary;
     const monogramColor = isHeaderDark ? btnBgPrimary : btnTextPrimary;
     const logoMarkup = assetPaths.hasRealLogo
@@ -3781,6 +3793,7 @@ Return ONLY valid JSON matching this schema:
         #mobileNavDrawer:not(.hidden) {
           display: block !important;
         }
+        ${typeof branding.customCss === 'string' && branding.customCss.trim() ? branding.customCss.replace(/<\/style>/gi, '') : ''}
       </style>
     `;
 
@@ -3808,10 +3821,11 @@ Return ONLY valid JSON matching this schema:
         <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 site-header-inner">
           <a href="index.html" class="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 mr-1 sm:mr-4">
             ${logoMarkup}
+            ${branding.hideHeaderBrandText && assetPaths.hasRealLogo ? '' : `
             <div class="min-w-0 flex-1 overflow-hidden">
               <span class="brand-title-main" style="color: ${headerTextPrimary};">${escapeHtml(cleanDisplayBizName)}</span>
               <span class="brand-title-sub" style="color: ${headerAccent};">${escapeHtml(cp.headerSub)}</span>
-            </div>
+            </div>`}
           </a>
           <nav class="hidden md:flex items-center gap-6 lg:gap-8 font-bold text-sm" style="color: ${headerTextSecondary};">
             <a href="index.html" class="hover:opacity-75 transition-opacity" style="color: ${headerTextPrimary};">Home</a>
