@@ -4214,7 +4214,7 @@ Return ONLY valid JSON matching this schema:
           </div>
         </div>
       </footer>
-      <script src="assets/preview-banner.js" data-business="${escapeHtml(bizName)}" data-slug="${escapeHtml(slug)}" data-ga-id="${escapeHtml(gaMeasurementId)}" defer></script>
+      ${branding.isLiveClient ? '' : `<script src="assets/preview-banner.js" data-business="${escapeHtml(bizName)}" data-slug="${escapeHtml(slug)}" data-ga-id="${escapeHtml(gaMeasurementId)}" defer></script>`}
     `;
 
     const headAnalyticsTagHtml = gaMeasurementId ? `
@@ -5484,7 +5484,28 @@ Sitemap: https://${slug}.pages.dev/sitemap.xml
     const trackedEmailUrl = `${previewUrl}${previewUrl.includes('?') ? '&' : '?'}utm_source=pitch&utm_medium=email&utm_campaign=${encodeURIComponent(slugForPitch)}`;
     const trackedQrUrl = `${previewUrl}${previewUrl.includes('?') ? '&' : '?'}src=qr`;
     const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=8&data=${encodeURIComponent(trackedQrUrl)}`;
+    const screenshotThumbUrl = `https://image.thum.io/get/width/640/crop/420/noanimate/${previewUrl}`;
     const currentSituation = describeCurrentWebSituation(lead);
+
+    const screenshotPreviewHtml = `
+      <table cellpadding="0" cellspacing="0" border="0" style="margin: 16px 0 18px 0; max-width: 560px; width: 100%; border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; background-color: #0f172a;">
+        <tr>
+          <td style="padding: 8px 14px; background-color: #0f172a; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; color: #cbd5e1;">
+            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; margin-right: 4px;"></span>
+            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; margin-right: 4px;"></span>
+            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10b981; margin-right: 10px;"></span>
+            <span style="font-family: monospace; color: #e2e8f0;">${escapeHtml(previewUrl.replace(/^https?:\/\//i, ''))}</span>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 0; background-color: #f8fafc;">
+            <a href="${escapeHtml(trackedEmailUrl)}" target="_blank" style="display: block; text-decoration: none;">
+              <img src="${escapeHtml(screenshotThumbUrl)}" width="560" alt="Live website mockup preview for ${escapeHtml(bizName)}" style="display: block; width: 100%; max-width: 560px; height: auto; border: 0;" />
+            </a>
+          </td>
+        </tr>
+      </table>
+    `;
 
     const qrBlockHtml = `
       <table cellpadding="0" cellspacing="0" border="0" style="margin: 18px 0 20px 0; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; max-width: 500px; width: 100%;">
@@ -5516,6 +5537,8 @@ Sitemap: https://${slug}.pages.dev/sitemap.xml
           I came across <strong>${escapeHtml(bizName)}</strong> and saw your strong local reputation, but noticed ${escapeHtml(currentSituation)}. I went ahead and put together a private starting mockup so you can see what a fast, modern site could look like for you:<br/>
           <a href="${escapeHtml(trackedEmailUrl)}" target="_blank" style="color: #2563eb; font-weight: 700; text-decoration: underline;">${escapeHtml(previewUrl)}</a>
         </p>
+
+        ${screenshotPreviewHtml}
 
         ${qrBlockHtml}
 
