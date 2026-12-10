@@ -112,7 +112,13 @@
 
     var isQr = /[?&](?:src=qr|utm_medium=qr)\b/i.test(search);
     var isFb = /[?&](?:src=fb|utm_source=fb|utm_medium=fb)\b/i.test(search) || /facebook\.com|fb\.com|messenger\.com/i.test(document.referrer || '');
-    var isPitchRef = isQr || isFb || /[?&](?:utm_source=pitch|src=pitch|src=email|ref=pitch)\b/i.test(search);
+    var hasPitchParam = isQr || isFb || /[?&](?:utm_source=pitch|src=pitch|src=email|ref=pitch)\b/i.test(search);
+    if (hasPitchParam) {
+      try { sessionStorage.setItem('sw624_from_pitch_' + slug, '1'); } catch (_) {}
+    }
+    var rememberedPitch = false;
+    try { rememberedPitch = sessionStorage.getItem('sw624_from_pitch_' + slug) === '1'; } catch (_) {}
+    var isPitchRef = hasPitchParam || rememberedPitch;
     var sourceLabel = isQr ? 'QR Scan' : (isFb ? 'Facebook DM' : (isPitchRef ? 'Pitch Email' : (document.referrer ? 'Referral / Search' : 'Direct Link')));
     var deviceType = /Mobi|Android|iPhone|iPad/i.test(ua) ? 'Mobile' : 'Desktop';
 

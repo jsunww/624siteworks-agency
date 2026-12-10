@@ -807,7 +807,8 @@ async function runPostBuildLighthouseCheck(siteUrl) {
       const modeFlags = mode === 'mobile'
         ? '--form-factor=mobile --screenEmulation.mobile=true --throttling-method=simulate'
         : '--preset=desktop';
-      execSync(`npx lighthouse ${siteUrl} ${modeFlags} --chrome-flags="--headless=new --no-sandbox" --output=json --output-path="${tempLhPath}"`, {
+      const auditUrl = `${siteUrl}${siteUrl.includes('?') ? '&' : '?'}admin_preview=1`;
+      execSync(`npx lighthouse "${auditUrl}" ${modeFlags} --chrome-flags="--headless=new --no-sandbox" --output=json --output-path="${tempLhPath}"`, {
         stdio: 'ignore'
       });
       const data = JSON.parse(fs.readFileSync(tempLhPath, 'utf8'));
