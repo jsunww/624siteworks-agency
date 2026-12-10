@@ -3096,12 +3096,19 @@ Return ONLY valid JSON matching this schema:
         ];
 
     // Auto-Expanding Vision-Verified Stock Pool for non-builtin industries (e.g. Water Treatment, Siding, Painting, Auto Repair)
+    // Skip expensive stock-pool discovery if every image slot is already supplied by clientOverride (e.g. Site Studio preserving live images).
+    const allSlotsProvidedByOverride = Boolean(
+      clientOverride?.heroPath && fs.existsSync(clientOverride.heroPath) &&
+      clientOverride?.aboutPath && fs.existsSync(clientOverride.aboutPath) &&
+      [0, 1, 2].every(i => (servicesList[i]?.resolvedImagePath && fs.existsSync(servicesList[i].resolvedImagePath)) || (clientOverride?.servicePaths?.[i] && fs.existsSync(clientOverride.servicePaths[i]))) &&
+      [0, 1, 2].every(i => clientOverride?.galleryPaths?.[i] && fs.existsSync(clientOverride.galleryPaths[i]))
+    );
     const classification = branding.classification || null;
     const builtinTradeMatch = classification
       ? (classification.isKnownStockTrade ? classification.matchedBuiltInTrade : null)
       : normalizeTradeCategory(tradeInfo.trade, lead.businessName);
     let dynamicStockPool = null;
-    if (!builtinTradeMatch) {
+    if (!builtinTradeMatch && !allSlotsProvidedByOverride) {
       const effectiveClassification = classification || {
         industryName: tradeInfo.trade || 'Local Service',
         industrySlug: sanitizeSlug(tradeInfo.trade || lead.businessName || 'local-service'),
