@@ -796,6 +796,7 @@ function getTradeCopyProfile(trade, bizName, rawCity, serviceArea, areaProfile =
   const city = isMulti ? areaProfile.displayAreaShort : cityInfo.cityState;
   const cleanRawTrade = (trade || 'Home Service').replace(/\s*contractor\b/gi, '').trim() || 'Home Service';
   const defaultDisplayTrade = cleanRawTrade.replace(/\b\w/g, c => c.toUpperCase());
+  const tradeStem = defaultDisplayTrade.replace(/\s+services?$/i, '').trim() || defaultDisplayTrade;
 
   const profiles = {
     tree: {
@@ -1496,7 +1497,7 @@ function getTradeCopyProfile(trade, bizName, rawCity, serviceArea, areaProfile =
     },
     generic: {
       displayTrade: defaultDisplayTrade,
-      headerSub: `${defaultDisplayTrade} Specialists • ${city}`,
+      headerSub: `${tradeStem} Specialists • ${city}`,
       heroEyebrow: `Trusted Local ${defaultDisplayTrade} • ${city}`,
       heroRootChip: cityInfo.regionLabel,
       heroTrustBadge: 'Licensed, Insured & Spotless Site Cleanup',
@@ -1504,11 +1505,11 @@ function getTradeCopyProfile(trade, bizName, rawCity, serviceArea, areaProfile =
       heroCardFallbackTitle: `Dependable ${defaultDisplayTrade} in ${cityOnly}`,
       heroCardSubtitle: 'Transparent written estimates, dependable crews & clean work sites.',
       fortressEyebrow: `${cityOnly}'s Trusted Standard for ${defaultDisplayTrade}`,
-      fortressFallbackOwnerStory: `Reliable residential and commercial ${defaultDisplayTrade.toLowerCase()} backed by honest communication and clean results across ${cityInfo.regionLabel}.`,
+      fortressFallbackOwnerStory: `Reliable residential and commercial ${tradeStem.toLowerCase()} services backed by honest communication and clean results across ${cityInfo.regionLabel}.`,
       estimatorHeading: 'Quick Service & Quote Estimator',
       estimatorSubtitle: 'Select your service and scope for a fast written estimate.',
       estimatorScopeLabel: 'Project Scope',
-      estimatorDefaultTypes: [`Residential ${defaultDisplayTrade}`, `Commercial ${defaultDisplayTrade}`, 'Custom Project', 'Repairs & Maintenance'],
+      estimatorDefaultTypes: [`Residential ${tradeStem}`, `Commercial ${tradeStem}`, 'Custom Project', 'Repairs & Maintenance'],
       estimatorScopeOptions: [
         { value: 'Small Repair', label: 'Small Repair / Service Call' },
         { value: 'Standard Residential', label: 'Standard Residential Project' },
@@ -1516,39 +1517,39 @@ function getTradeCopyProfile(trade, bizName, rawCity, serviceArea, areaProfile =
         { value: 'Commercial Scope', label: 'Commercial Facility Scope' }
       ],
       servicesEyebrow: `${cityInfo.regionShort} Services`,
-      servicesHeading: `Dependable ${defaultDisplayTrade} Solutions`,
+      servicesHeading: `Dependable ${tradeStem} Solutions`,
       servicesSubtitle: 'Clear communication, reliable equipment, and quality workmanship tailored to your property.',
       serviceCardCta: 'Explore Service Details',
       defaultBadge: 'Local Service',
       aboutEyebrow: 'Our Wisconsin Roots',
       aboutHeading: 'Built on Local Dependability & Pride',
-      aboutQuote: `We treat every ${defaultDisplayTrade.toLowerCase()} job with the care, clear communication, and clean workmanship we'd expect for our own property.`,
+      aboutQuote: `We treat every ${tradeStem.toLowerCase()} job with the care, clear communication, and clean workmanship we'd expect for our own property.`,
       galleryEyebrow: `${cityOnly} Work Gallery`,
       galleryHeading: 'Completed Client Projects',
       gallerySubtitle: `Recent work completed for homeowners and businesses across ${serviceArea || city}.`,
-      galleryAltPrefix: `${defaultDisplayTrade} Work`,
+      galleryAltPrefix: `${tradeStem} Work`,
       galleryCardPrefix: 'Completed Job #',
       comparisonEyebrow: 'The Local Quality Standard',
       comparisonHeading: `${bizName} vs Low-Bid Crews`,
       comparisonFactorCol: 'Quality & Service Factor',
       comparisonThemCol: 'Typical Low-Bid Crews',
       ctaBadge: 'Insured Local Crew • Free Written Estimates',
-      ctaHeadline: `Ready for Dependable ${defaultDisplayTrade} Service?`,
+      ctaHeadline: `Ready for Dependable ${tradeStem} Services?`,
       ctaBullet1: 'Thorough Job-Site Cleanup Guaranteed',
-      summaryRole: `local ${defaultDisplayTrade.toLowerCase()} specialist`,
+      summaryRole: `local ${tradeStem.toLowerCase()} specialist`,
       servicesPageEyebrow: 'Service Capabilities',
-      servicesPageHeading: `Complete ${defaultDisplayTrade} Capabilities`,
+      servicesPageHeading: `Complete ${tradeStem} Capabilities`,
       servicesPageSubtitle: 'Every job is handled with reliable equipment, upfront communication, and spotless cleanup.',
-      aboutPageTitleSuffix: `${cityOnly} ${defaultDisplayTrade}`,
+      aboutPageTitleSuffix: `${cityOnly} ${tradeStem} Specialists`,
       aboutSecondaryParagraph: `We take pride in setting a higher bar for dependability across ${cityInfo.regionLabel}. From free written estimates to thorough cleanup, we handle every detail smoothly.`,
       contactMsgPlaceholder: 'Describe your service needs, approximate size or urgency, and your address...',
       llmsPortfolioLabel: 'Services & Capabilities',
       fallbackAestheticVibe: 'Bold High-Contrast Modern Service Brand',
-      fallbackTagline: `Dependable ${defaultDisplayTrade} Solutions in ${cityOnly}`,
-      fallbackOwnerStory: `${bizName} delivers reliable residential and commercial ${defaultDisplayTrade.toLowerCase()} services with upfront quotes across ${cityInfo.regionLabel}.`,
+      fallbackTagline: `Dependable ${tradeStem} Solutions in ${cityOnly}`,
+      fallbackOwnerStory: `${bizName} delivers reliable residential and commercial ${tradeStem.toLowerCase()} services with upfront quotes across ${cityInfo.regionLabel}.`,
       fallbackServices: [
-        { name: `Residential ${defaultDisplayTrade}`, desc: `Tailored ${defaultDisplayTrade.toLowerCase()} solutions for homeowners across ${cityOnly} with clear communication and neat work sites.`, badge: 'Most Popular' },
-        { name: `Commercial ${defaultDisplayTrade}`, desc: `Scheduled service, multi-site support, and heavy-duty capability tailored for businesses and property managers.`, badge: 'Commercial' },
+        { name: `Residential ${tradeStem}`, desc: `Tailored ${tradeStem.toLowerCase()} solutions for homeowners across ${cityOnly} with clear communication and neat work sites.`, badge: 'Most Popular' },
+        { name: `Commercial ${tradeStem}`, desc: `Scheduled service, multi-site support, and heavy-duty capability tailored for businesses and property managers.`, badge: 'Commercial' },
         { name: 'Repairs, Maintenance & Quotes', desc: `Prompt response times, thorough diagnostics, and transparent written estimates with zero guesswork.`, badge: 'Free Estimates' }
       ]
     }
@@ -3401,6 +3402,13 @@ Return ONLY valid JSON matching this schema:
         cp.estimatorScopeOptions = cls.estimatorScopeOptions;
       }
     }
+    if (branding.ctaHeadline) cp.ctaHeadline = branding.ctaHeadline;
+    if (branding.ctaBadge) cp.ctaBadge = branding.ctaBadge;
+    if (branding.servicesHeading) cp.servicesHeading = branding.servicesHeading;
+    if (branding.servicesSubtitle) cp.servicesSubtitle = branding.servicesSubtitle;
+    if (branding.aboutHeading) cp.aboutHeading = branding.aboutHeading;
+    if (branding.aboutSecondaryParagraph) cp.aboutSecondaryParagraph = branding.aboutSecondaryParagraph;
+    if (branding.headerSub) cp.headerSub = branding.headerSub;
     const activeComparisonFactors = (cls && Array.isArray(cls.comparisonFactors) && cls.comparisonFactors.length >= 3)
       ? cls.comparisonFactors
       : getComparisonFactors(trade, bizName);
@@ -5091,10 +5099,29 @@ Sitemap: https://${slug}.pages.dev/sitemap.xml
       ]
     };
 
+    const applyCustomTextPatches = (html) => {
+      let out = html;
+      if (Array.isArray(branding.textReplacements)) {
+        for (const pair of branding.textReplacements) {
+          const findStr = String(pair?.find || '').trim();
+          const replaceStr = String(pair?.replace ?? '');
+          if (!findStr || findStr.length < 2) continue;
+          const escapedFind = escapeHtml(findStr);
+          if (out.includes(escapedFind)) {
+            out = out.split(escapedFind).join(escapeHtml(replaceStr));
+          } else if (out.includes(findStr)) {
+            out = out.split(findStr).join(escapeHtml(replaceStr));
+          }
+        }
+      }
+      return out;
+    };
+
     const injectPrunedTailwind = (html) => {
-      if (!tailwindInlineCss || !html.includes(TAILWIND_STYLE_PLACEHOLDER)) return html;
-      const pruned = pruneTailwindCssForHtml(tailwindInlineCss, html);
-      return html.replace(TAILWIND_STYLE_PLACEHOLDER, pruned);
+      const patched = applyCustomTextPatches(html);
+      if (!tailwindInlineCss || !patched.includes(TAILWIND_STYLE_PLACEHOLDER)) return patched;
+      const pruned = pruneTailwindCssForHtml(tailwindInlineCss, patched);
+      return patched.replace(TAILWIND_STYLE_PLACEHOLDER, pruned);
     };
 
     return {
